@@ -1,0 +1,13 @@
+﻿{
+  "scripts": {
+    "optimize-images": "node optimize-images.mjs",
+    "fetch-originals": "node fetch-originals.mjs"
+  },
+  "devDependencies": {
+    "shadcn": "^4.23.0",
+    "sharp": "^0.35.5"
+  },
+  "dependencies": {
+    "firebase": "^13.4.0"
+  }
+}

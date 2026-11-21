@@ -1,0 +1,929 @@
+<!doctype html>
+<html lang="uk">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Товари — Latiao</title>
+  <link rel="stylesheet" href="admin-theme.css">
+</head>
+
+<body>
+  <div class="layout">
+    <aside>
+      <div class="brand"><b class="brand-mark">L</b><span>LATIAO</span></div>
+      <nav aria-label="Розділи адмін-панелі">
+        <button class="active" onclick="selectSection(this,'Товари')"><b class="icon"><svg viewBox="0 0 24 24">
+              <path d="M21 8l-9-5-9 5v8l9 5 9-5z" />
+              <path d="M3 8l9 5 9-5M12 13v8" />
+            </svg></b><span>Товари</span></button>
+        <button onclick="selectSection(this,'Категорії')"><b class="icon"><svg viewBox="0 0 24 24">
+              <rect x="3" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="3" width="7" height="7" rx="1.5" />
+              <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              <rect x="14" y="14" width="7" height="7" rx="1.5" />
+            </svg></b><span>Категорії</span></button>
+        <button onclick="selectSection(this,'Склад')"><b class="icon"><svg viewBox="0 0 24 24">
+              <rect x="3" y="4" width="18" height="4" rx="1" />
+              <path d="M5 8v11a1 1 0 001 1h12a1 1 0 001-1V8M10 12h4" />
+            </svg></b><span>Склад</span></button>
+        <button onclick="selectSection(this,'Покинуті кошики')"><b class="icon"><svg viewBox="0 0 24 24">
+              <path d="M3 3h2l2.4 12.4A2 2 0 009.4 17h8.9a2 2 0 002-1.6L22 7H6" />
+              <circle cx="9.5" cy="20" r="1.4" />
+              <circle cx="17.5" cy="20" r="1.4" />
+            </svg></b><span>Покинуті кошики</span></button>
+        <div class="nav-sep"></div>
+        <button onclick="selectSection(this,'Налаштування')"><b class="icon"><svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="3" />
+              <path
+                d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 01-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 01-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.6-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 012.8-2.8l.1.1a1.7 1.7 0 001.9.3h.1a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5h.1a1.7 1.7 0 001.9-.3l.1-.1a2 2 0 012.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9v.1a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z" />
+            </svg></b><span>Налаштування</span></button>
+      </nav>
+    </aside>
+    <main>
+      <header>
+        <div>
+          <h1 id="title">Товари</h1>
+          <div class="date">Каталог товарів з бази даних</div>
+        </div>
+        <div class="profile">Адміністратор</div>
+      </header>
+      <section id="productsSection">
+        <div class="toolbar"><span class="count" id="productCount">Завантаження…</span>
+          <div class="pager"><button type="button" id="productPrev" disabled>← Назад</button><span id="productPage" class="muted"></span><button type="button" id="productNext">Далі →</button></div>
+          <div><span class="toolbar-sync" id="syncWrap"><button type="button" id="syncImages">Підставити фото з
+                замовлень</button> </span><button type="button" id="refresh">Оновити</button> <button type="button"
+              id="addProduct">+ Створити товар</button></div>
+        </div>
+        <div class="bulk-bar" id="bulkBar"><label class="check"><input type="checkbox" id="selectAllProducts"> Вибрати
+            всі</label><span class="sel-count" id="bulkCount"></span><span class="bulk-actions" id="bulkActions"
+            hidden><button type="button" class="btn btn-secondary" id="bulkPriceBtn">Змінити ціну</button><button
+               type="button" class="btn btn-secondary" id="bulkCategoryBtn">Призначити категорію</button><button
+               type="button" class="btn btn-secondary" id="bulkHideBtn">Приховати вибрані</button><button
+               type="button" class="btn btn-secondary" id="bulkShowBtn">Показати вибрані</button><button type="button"
+               class="btn btn-danger" id="bulkDeleteBtn">Видалити вибрані</button><button type="button"
+               class="btn btn-secondary" id="bulkClearBtn">Зняти виділення</button></span></div>
+        <div id="products" class="products" aria-live="polite"></div>
+      </section>
+      <section id="categoriesSection" hidden>
+        <div class="toolbar"><span class="count" id="categoryCount">Завантаження…</span><button type="button"
+            id="addCategory">+ Створити категорію</button></div>
+        <div id="categories" class="products" aria-live="polite"></div>
+      </section>
+      <section id="stockSection" hidden>
+        <div class="toolbar"><span class="count" id="stockCount">Завантаження…</span>
+          <div><button type="button" id="syncKeycrm">Синхронізувати зараз</button></div>
+          <div class="pager"><button type="button" id="stockPrev">← Назад</button><span id="stockPage"
+              class="muted"></span><button type="button" id="stockNext">Далі →</button></div>
+        </div>
+        <div class="sync-status" id="syncStatus">Остання синхронізація: —</div>
+        <div id="stockList" class="products" aria-live="polite"></div>
+      </section>
+      <section id="abandonedSection" hidden>
+        <div class="toolbar"><span class="count" id="abandonedCount">Завантаження…</span>
+          <div><button type="button" id="abandonedRefresh" class="btn btn-secondary">Оновити</button></div>
+        </div>
+        <div id="abandonedSummary" class="cart-summary" hidden>
+          <div class="summary-card"><div class="muted">Кошиків</div><b id="sumCarts">0</b></div>
+          <div class="summary-card"><div class="muted">Товарів</div><b id="sumItems">0</b></div>
+          <div class="summary-card"><div class="muted">Загальна сума</div><b id="sumTotal">0 грн</b></div>
+        </div>
+        <div id="abandonedList" class="abandoned-list" aria-live="polite"></div>
+      </section>
+      <section id="settingsSection" hidden>
+        <div class="settings-card">
+          <h2>Інтеграція з KeyCRM</h2>
+          <div class="field"><label for="keycrmKey">API-ключ KeyCRM</label>
+            <div class="key-row"><input id="keycrmKey" type="password" autocomplete="new-password"
+                placeholder="Введіть API-ключ"><button type="button" id="toggleKey"
+                class="btn btn-secondary">Показати</button></div>
+            <div class="muted" id="keyMasked"></div>
+          </div>
+          <div class="field"><label class="check"><input id="keycrmAuto" type="checkbox"> Автоматична синхронізація
+              залишків</label></div>
+          <div class="field"><label for="keycrmInterval">Інтервал синхронізації, хвилин</label><input
+              id="keycrmInterval" type="number" min="1" step="1" value="10"></div>
+          <div class="settings-actions"><button type="button" id="saveSettings"
+              class="btn btn-primary">Зберегти</button> <button type="button" id="testConnection"
+              class="btn btn-secondary">Перевірити підключення</button></div>
+          <div class="muted" id="settingsMessage"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div class="modal" id="productModal" hidden>
+    <form class="modal-card" id="productForm">
+      <div class="modal-head">
+        <h2 id="productModalTitle">Новий товар</h2><button class="close" type="button" id="closeProduct">×</button>
+      </div>
+      <div class="form-grid">
+        <div class="field full"><label for="productPhotos">Фото товару</label><input id="productPhotos" type="file"
+            accept="image/*" multiple>
+          <div class="photos" id="photoPreview"></div>
+        </div>
+        <div class="field"><label for="productName">Назва *</label><input id="productName" required></div>
+        <div class="field"><label for="productArticle">Артикул *</label><input id="productArticle" required></div>
+        <div class="field full"><label for="productCategories">Категорії * (обов'язково, можна обрати декілька)</label><select
+            id="productCategories" multiple size="4" required></select></div>
+        <div class="field full"><label for="productDescription">Опис</label><textarea
+            id="productDescription"></textarea></div>
+        <div class="field full"><label for="productCharacteristics">Характеристики</label><textarea
+            id="productCharacteristics"></textarea></div>
+        <div class="field full"><label for="productComposition">Склад</label><textarea
+            id="productComposition"></textarea></div>
+        <div class="field"><label for="productPrice">Вартість, грн *</label><input id="productPrice" type="number"
+            min="0" step="0.01" required></div>
+        <div class="field"><label for="productHeat">Гострота (1–5)</label><select id="productHeat">
+            <option value="1">🌶️ 1 — ледь відчутно</option>
+            <option value="2">🌶️🌶️ 2 — легка</option>
+            <option value="3">🌶️🌶️🌶️ 3 — середня</option>
+            <option value="4">🌶️🌶️🌶️🌶️ 4 — гостра</option>
+            <option value="5">🌶️🌶️🌶️🌶️🌶️ 5 — вогонь</option>
+          </select></div>
+        <div class="field full"><label>Фасування (варіанти)</label>
+          <div class="muted hint">Продаємо по штуках: вкажіть кількість у фасуванні та ціну за це фасування.
+            Позначка (напр. «3 шт») генерується автоматично, знижку в картці товару система рахує від базової ціни.
+            Кожен варіант можна вимкнути — тоді він не з'явиться на сайті.</div>
+          <div id="variantList" class="variant-list"></div>
+          <div><button type="button" id="addVariant" class="btn btn-secondary">+ Додати фасування</button></div>
+        </div>
+      </div>
+      <div class="modal-foot"><button class="btn btn-secondary" type="button"
+          id="cancelProduct">Скасувати</button><button class="btn btn-primary" type="submit">Зберегти</button></div>
+    </form>
+  </div>
+  <div class="modal" id="categoryModal" hidden>
+    <form class="modal-card" id="categoryForm">
+      <div class="modal-head">
+        <h2>Нова категорія</h2><button class="close" type="button" id="closeCategory">×</button>
+      </div>
+      <div class="field"><label for="categoryName">Назва категорії *</label><input id="categoryName" required
+          placeholder="Наприклад: Чипси"></div>
+      <div class="modal-foot"><button class="btn btn-secondary" type="button"
+          id="cancelCategory">Скасувати</button><button class="btn btn-primary" type="submit">Зберегти</button></div>
+    </form>
+  </div>
+  <div class="modal" id="bulkPriceModal" hidden>
+    <form class="modal-card narrow" id="bulkPriceForm">
+      <div class="modal-head">
+        <h2>Зміна ціни для вибраних товарів</h2><button class="close" type="button" id="closeBulkPrice">×</button>
+      </div>
+      <div class="field"><label for="bulkPriceMode">Режим</label><select id="bulkPriceMode">
+          <option value="set">Встановити однакову ціну, грн</option>
+          <option value="percent">Змінити поточну ціну на %</option>
+        </select></div>
+      <div class="field"><label for="bulkPriceValue">Значення</label><input id="bulkPriceValue" type="number"
+          step="0.01" required></div>
+      <div class="muted" id="bulkPriceHint">Наприклад: 10 — підвищити ціни на 10%; -15 — знизити на 15%</div>
+      <div class="modal-foot"><button class="btn btn-secondary" type="button"
+          id="cancelBulkPrice">Скасувати</button><button class="btn btn-primary" type="submit">Застосувати</button>
+      </div>
+    </form>
+  </div>
+  <div class="modal" id="bulkCategoryModal" hidden>
+    <form class="modal-card narrow" id="bulkCategoryForm">
+      <div class="modal-head">
+        <h2>Категорія для вибраних товарів</h2><button class="close" type="button" id="closeBulkCategory">×</button>
+      </div>
+      <div class="field"><label for="bulkCategorySelect">Категорія</label><select id="bulkCategorySelect"
+          required></select></div>
+      <div class="field"><label class="check"><input id="bulkCategoryReplace" type="checkbox"> Замінити всі категорії
+          (якщо не відмічено — додати до наявних)</label></div>
+      <div class="modal-foot"><button class="btn btn-secondary" type="button"
+          id="cancelBulkCategory">Скасувати</button><button class="btn btn-primary" type="submit">Застосувати</button>
+      </div>
+    </form>
+  </div>
+  <script>
+    function selectSection(button, title) { document.querySelectorAll('nav button').forEach(item => item.classList.remove('active')); button.classList.add('active'); document.querySelector('#title').textContent = title; const isProducts = title === 'Товари', isCategories = title === 'Категорії', isStock = title === 'Склад', isSettings = title === 'Налаштування', isAbandoned = title === 'Покинуті кошики'; document.querySelector('#productsSection').hidden = !isProducts; document.querySelector('#categoriesSection').hidden = !isCategories; document.querySelector('#stockSection').hidden = !isStock; document.querySelector('#settingsSection').hidden = !isSettings; document.querySelector('#abandonedSection').hidden = !isAbandoned; document.querySelector('#syncWrap').hidden = !isProducts; document.querySelector('.date').textContent = isProducts ? 'Каталог товарів з бази даних' : isCategories ? 'Меню категорій з бази даних' : isStock ? 'Залишки товарів на складі' : isAbandoned ? 'Незавершені замовлення відвідувачів' : 'Параметри інтеграцій'; if (isProducts) { loadProductCategories().then(loadProducts) } if (isCategories) loadCategories(); if (isStock) loadStock(); if (isSettings) loadSettings(); if (isAbandoned) loadAbandoned() }
+    // Динамічний заголовок вкладки браузера
+    window.addEventListener('DOMContentLoaded', () => { const t = document.querySelector('#title'); new MutationObserver(() => document.title = `${t.textContent} — Latiao`).observe(t, { childList: true }) });
+  </script>
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+    import { getFirestore, collection, getDocs, query, orderBy, doc, updateDoc, addDoc, setDoc, getDoc, deleteDoc, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+    const config = { apiKey: 'AIzaSyCJ71TSX4VcvB_-mSy7V7Cp8H83YvsNdlQ', authDomain: 'latiao-snack.firebaseapp.com', projectId: 'latiao-snack', storageBucket: 'latiao-snack.firebasestorage.app', messagingSenderId: '6960322548', appId: '1:6960322548:web:cd6b9e51e3fd4f14e00ba1' };
+    const app = initializeApp(config), auth = getAuth(app), db = getFirestore(app), count = document.querySelector('#productCount');
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const first = (obj, keys, fallback = '—') => { for (const key of keys) if (obj[key] !== undefined && obj[key] !== null && obj[key] !== '') return obj[key]; return fallback };
+    const date = value => { if (!value) return '—'; try { return value.toDate ? value.toDate().toLocaleString('uk-UA') : new Date(value).toLocaleString('uk-UA') } catch { return String(value) } };
+    const productRoot = document.querySelector('#products'), productCount = document.querySelector('#productCount');
+    let categories = [];
+    let productPage = 1;
+    const productsPerPage = 10;
+    let totalProducts = 0;
+    
+    async function loadProductCategories() { const snapshot = await getDocs(collection(db, 'categories')); categories = snapshot.docs.map(d => ({ id: d.id, ...d.data() })); document.querySelector('#productCategories').innerHTML = categories.map(c => `<option value="${esc(c.id)}">${esc(c.name || c.title || c.id)}</option>`).join('') }
+    
+    async function loadProducts(page = 1) {
+      productRoot.innerHTML = '<div class="empty">Завантаження товарів…</div>';
+      try {
+        // Get total count first
+        const totalSnapshot = await getDocs(collection(db, 'products'));
+        totalProducts = totalSnapshot.size;
+        productCount.textContent = `Товарів: ${totalProducts}`;
+        
+        // Calculate pagination
+        const start = (page - 1) * productsPerPage;
+        const end = start + productsPerPage;
+        
+        // Get all products and slice (simple pagination, better with query cursor in real app)
+        const snapshot = await getDocs(collection(db, 'products'));
+        const allProducts = snapshot.docs;
+        const paginatedProducts = allProducts.slice(start, end);
+        
+        // Update pagination UI
+        const totalPages = Math.ceil(totalProducts / productsPerPage);
+        productPage = page;
+        document.querySelector('#productPage').textContent = `Сторінка ${page} з ${totalPages || 1}`;
+        document.querySelector('#productPrev').disabled = page <= 1;
+        document.querySelector('#productNext').disabled = page >= totalPages;
+        
+        productRoot.innerHTML = allProducts.length === 0 ? '<div class="empty">Товарів ще немає</div>' : paginatedProducts.map(d => {
+          const p = d.data(), images = p.images || [p.image, p.imageUrl].filter(Boolean), name = p.name || p.title || 'Без назви',
+          cats = Array.isArray(p.categoryIds) ? p.categoryIds.map(id => categories.find(c => c.id === id)?.name || id) : [], isHidden = p.hidden ? ' hidden' : '';
+          return `<article class="product selectable${isHidden}" data-id="${d.id}"><label class="pick" title="Вибрати товар"><input type="checkbox" class="product-check" data-id="${d.id}"></label><img src="${esc(images[0] || '')}" alt="${esc(name)}"><div><h3>${esc(name)}</h3><div class="muted">Артикул: ${esc(p.article || p.sku || '—')}</div><div>${esc(p.description || '')}</div><div class="categories-list">${cats.map(c => `<span class="category-tag">${esc(c)}</span>`).join('')}</div></div><div class="product-actions"><div class="price">${esc(p.price || 0)} грн</div><button class="edit-product" data-edit-product="${d.id}">Редагувати</button><button class="btn btn-secondary toggle-product" title="${p.hidden ? 'Показати' : 'Приховати'}">${p.hidden ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.87 10.87 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24M1 1l22 22"/></svg>'}</button></div></article>`
+        }).join('');
+        
+        const liveIds = new Set(allProducts.map(d => d.id));
+        [...selectedProducts].forEach(id => { if (!liveIds.has(id)) selectedProducts.delete(id) });
+        syncCheckboxes(); updateBulkUi();
+      } catch (error) {
+        productCount.textContent = 'Помилка';
+        productRoot.innerHTML = `<div class="error">Не вдалося завантажити товари: ${esc(error.message)}</div>`;
+      }
+    }
+    
+    // Pagination buttons
+    document.querySelector('#productPrev').addEventListener('click', () => loadProducts(productPage - 1));
+    document.querySelector('#productNext').addEventListener('click', () => loadProducts(productPage + 1));
+    window.loadProducts = loadProducts;
+
+    // ===== Масовий вибір товарів =====
+    const selectedProducts = new Set();
+    const selectAllBox = document.querySelector('#selectAllProducts'), bulkCount = document.querySelector('#bulkCount'), bulkActions = document.querySelector('#bulkActions');
+    
+    // Function to sync checkboxes on current page
+    function syncCheckboxes() { productRoot.querySelectorAll('.product-check').forEach(box => box.checked = selectedProducts.has(box.dataset.id)) }
+    
+    // Update bulk UI
+    function updateBulkUi() {
+      const total = productRoot.querySelectorAll('.product-check').length;
+      const selected = selectedProducts.size;
+      bulkCount.textContent = selected ? `Вибрано: ${selected}` : 'Виберіть товари для масових дій';
+      bulkActions.hidden = !selected;
+      selectAllBox.disabled = !total;
+      selectAllBox.checked = total > 0 && selected === total && total > 0;
+      selectAllBox.indeterminate = selected > 0 && selected < total;
+    }
+    
+    // Select all on current page
+    selectAllBox.addEventListener('change', () => {
+      const boxes = productRoot.querySelectorAll('.product-check');
+      if (selectAllBox.checked) boxes.forEach(b => selectedProducts.add(b.dataset.id));
+      else boxes.forEach(b => selectedProducts.delete(b.dataset.id));
+      syncCheckboxes();
+      updateBulkUi();
+    });
+    
+    // Add button to select ALL products (across all pages)
+    const selectAllBtn = document.createElement('button');
+    selectAllBtn.type = 'button';
+    selectAllBtn.className = 'btn btn-secondary';
+    selectAllBtn.textContent = 'Обрати всі товари';
+    selectAllBtn.style.marginLeft = 'var(--admin-space-3)';
+    selectAllBtn.addEventListener('click', async () => {
+      if (!confirm('Обрати ВСІ товари (всього: ' + totalProducts + ')?')) return;
+      try {
+        if (!auth.currentUser) await signInAnonymously(auth);
+        const snapshot = await getDocs(collection(db, 'products'));
+        snapshot.docs.forEach(d => selectedProducts.add(d.id));
+        updateBulkUi();
+        syncCheckboxes();
+      } catch (error) {
+        alert('Не вдалося вибрати всі товари: ' + error.message);
+      }
+    });
+    // Insert button next to select all checkbox
+    selectAllBox.parentElement.appendChild(selectAllBtn);
+    
+    productRoot.addEventListener('change', e => { const box = e.target.closest('.product-check'); if (!box) return; if (box.checked) selectedProducts.add(box.dataset.id); else selectedProducts.delete(box.dataset.id); updateBulkUi() });
+    document.querySelector('#bulkClearBtn').addEventListener('click', () => { selectedProducts.clear(); syncCheckboxes(); updateBulkUi() });
+    document.querySelector('#bulkDeleteBtn').addEventListener('click', async e => {
+      const button = e.currentTarget, ids = [...selectedProducts]; if (!ids.length) return;
+      if (!confirm(`Видалити вибрані товари (${ids.length})? Дію не можна скасувати.`)) return;
+      button.disabled = true;
+      try {
+        if (!auth.currentUser) await signInAnonymously(auth);
+        for (let i = 0; i < ids.length; i += 450) { const batch = writeBatch(db); ids.slice(i, i + 450).forEach(id => batch.delete(doc(db, 'products', id))); await batch.commit() }
+        selectedProducts.clear(); await loadProducts();
+        productCount.textContent += ` · Видалено: ${ids.length}`;
+      } catch (error) { alert(`Не вдалося видалити товари: ${error.message}`) } finally { button.disabled = false }
+    });
+    const bulkPriceModal = document.querySelector('#bulkPriceModal'), bulkPriceForm = document.querySelector('#bulkPriceForm'), bulkPriceMode = document.querySelector('#bulkPriceMode'), bulkPriceValue = document.querySelector('#bulkPriceValue'), bulkPriceHint = document.querySelector('#bulkPriceHint');
+    const openBulkPrice = () => { if (!selectedProducts.size) return; bulkPriceForm.reset(); bulkPriceHint.textContent = 'Наприклад: 10 — підвищити ціни на 10%; -15 — знизити на 15%'; bulkPriceModal.hidden = false; bulkPriceValue.focus() };
+    const closeBulkPrice = () => { bulkPriceModal.hidden = true; bulkPriceForm.reset() };
+    document.querySelector('#bulkPriceBtn').addEventListener('click', openBulkPrice);
+    document.querySelector('#closeBulkPrice').addEventListener('click', closeBulkPrice);
+    document.querySelector('#cancelBulkPrice').addEventListener('click', closeBulkPrice);
+    bulkPriceModal.addEventListener('click', e => { if (e.target === bulkPriceModal) closeBulkPrice() });
+    bulkPriceMode.addEventListener('change', () => { bulkPriceHint.textContent = bulkPriceMode.value === 'set' ? 'Усі вибрані товари отримають однакову ціну' : 'Наприклад: 10 — підвищити ціни на 10%; -15 — знизити на 15%' });
+    bulkPriceForm.addEventListener('submit', async e => {
+      e.preventDefault(); const button = e.submitter; button.disabled = true;
+      try {
+        if (!auth.currentUser) await signInAnonymously(auth);
+        const ids = [...selectedProducts], mode = bulkPriceMode.value, value = Number(bulkPriceValue.value);
+        const snapshot = await getDocs(collection(db, 'products')); const updates = [];
+        snapshot.docs.forEach(d => { if (!ids.includes(d.id)) return; const current = Number(d.data().price) || 0; const next = mode === 'set' ? value : Math.max(0, Math.round(current * (1 + value / 100) * 100) / 100); updates.push({ ref: d.ref, price: next }) });
+        for (let i = 0; i < updates.length; i += 450) { const batch = writeBatch(db); updates.slice(i, i + 450).forEach(u => batch.update(u.ref, { price: u.price })); await batch.commit() }
+        closeBulkPrice(); selectedProducts.clear(); await loadProducts();
+        productCount.textContent += ` · Ціну оновлено: ${updates.length}`;
+      } catch (error) { alert(`Не вдалося оновити ціни: ${error.message}`) } finally { button.disabled = false }
+    });
+    const bulkCategoryModal = document.querySelector('#bulkCategoryModal'), bulkCategoryForm = document.querySelector('#bulkCategoryForm'), bulkCategorySelect = document.querySelector('#bulkCategorySelect');
+    const openBulkCategory = () => { if (!selectedProducts.size) return; bulkCategoryForm.reset(); bulkCategorySelect.innerHTML = categories.map(c => `<option value="${esc(c.id)}">${esc(c.name || c.title || c.id)}</option>`).join(''); bulkCategoryModal.hidden = false };
+    const closeBulkCategory = () => { bulkCategoryModal.hidden = true; bulkCategoryForm.reset() };
+    document.querySelector('#bulkCategoryBtn').addEventListener('click', openBulkCategory);
+    document.querySelector('#closeBulkCategory').addEventListener('click', closeBulkCategory);
+    document.querySelector('#cancelBulkCategory').addEventListener('click', closeBulkCategory);
+    bulkCategoryModal.addEventListener('click', e => { if (e.target === bulkCategoryModal) closeBulkCategory() });
+    bulkCategoryForm.addEventListener('submit', async e => {
+      e.preventDefault(); const button = e.submitter; button.disabled = true;
+      try {
+        if (!auth.currentUser) await signInAnonymously(auth);
+        const ids = [...selectedProducts], categoryId = bulkCategorySelect.value, replace = document.querySelector('#bulkCategoryReplace').checked;
+        if (!categoryId) throw new Error('Виберіть категорію');
+        const snapshot = await getDocs(collection(db, 'products')); const updates = [];
+        snapshot.docs.forEach(d => { if (!ids.includes(d.id)) return; const current = Array.isArray(d.data().categoryIds) ? d.data().categoryIds.filter(Boolean) : []; const next = replace ? [categoryId] : Array.from(new Set([...current, categoryId])); updates.push({ ref: d.ref, categoryIds: next }) });
+        for (let i = 0; i < updates.length; i += 450) { const batch = writeBatch(db); updates.slice(i, i + 450).forEach(u => batch.update(u.ref, { categoryIds: u.categoryIds })); await batch.commit() }
+        closeBulkCategory(); selectedProducts.clear(); await loadProducts();
+        productCount.textContent += ` · Категорію призначено: ${updates.length}`;
+      } catch (error) { alert(`Не вдалося призначити категорію: ${error.message}`) } finally { button.disabled = false }
+    });
+    // ===== Масове приховування/показ товарів =====
+    async function bulkSetHidden(hidden) {
+      const ids = [...selectedProducts]; if (!ids.length) return;
+      if (!confirm(`${hidden ? 'Приховати' : 'Показати'} вибрані товари (${ids.length})? ${hidden ? 'Вони зникнуть з каталогу на сайті.' : 'Вони знову з’являться в каталозі на сайті.'}`)) return;
+      try {
+        if (!auth.currentUser) await signInAnonymously(auth);
+        for (let i = 0; i < ids.length; i += 450) { const batch = writeBatch(db); ids.slice(i, i + 450).forEach(id => batch.update(doc(db, 'products', id), { hidden })); await batch.commit() }
+        selectedProducts.clear(); await loadProducts();
+        productCount.textContent += ` · ${hidden ? 'Приховано' : 'Показано'}: ${ids.length}`;
+      } catch (error) { alert(`Не вдалося ${hidden ? 'приховати' : 'показати'} товари: ${error.message}`) }
+    }
+    document.querySelector('#bulkHideBtn').addEventListener('click', () => bulkSetHidden(true));
+    document.querySelector('#bulkShowBtn').addEventListener('click', () => bulkSetHidden(false));
+    const categoryRoot = document.querySelector('#categories'), categoryCount = document.querySelector('#categoryCount');
+    async function loadCategories() { categoryRoot.innerHTML = '<div class="empty">Завантаження категорій…</div>'; try { const snapshot = await getDocs(collection(db, 'categories')); categoryCount.textContent = `Категорій: ${snapshot.size}`; categoryRoot.innerHTML = snapshot.empty ? '<div class="empty">Категорій ще немає</div>' : snapshot.docs.map(d => { const cat = d.data(); const isHidden = cat.hidden ? ' hidden' : ''; return `<article class="product${isHidden}" data-id="${d.id}" data-order="${cat.order || 0}">
+      <div>
+        <h3>${esc(cat.name || cat.title || d.id)}</h3>
+        <div class="muted">Посилання: catalog.html?category=${encodeURIComponent(cat.slug || d.id)}</div>
+      </div>
+      <div class="product-actions category-actions">
+        <button class="btn btn-secondary edit-category" title="Редагувати"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+        <button class="btn btn-secondary toggle-category" title="${cat.hidden ? 'Показати' : 'Приховати'}">
+          ${cat.hidden ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.87 10.87 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24M1 1l22 22"/></svg>'}
+        </button>
+        <button class="btn btn-secondary delete-category" title="Видалити"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+        <div class="reorder-actions">
+          <button class="btn btn-secondary move-up" title="Перемістити вгору"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg></button>
+          <button class="btn btn-secondary move-down" title="Перемістити вниз"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button>
+        </div>
+      </div>
+    </article>` }).join('') } catch (error) { categoryRoot.innerHTML = `<div class="error">Не вдалося завантажити категорії: ${esc(error.message)}</div>` } }
+    window.loadCategories = loadCategories;
+
+    // ===== Покинуті кошики =====
+    const abandonedRoot = document.querySelector('#abandonedList'), abandonedCount = document.querySelector('#abandonedCount');
+    async function loadAbandoned() {
+      abandonedRoot.innerHTML = '<div class="empty">Завантаження покинутих кошиків…</div>';
+      try {
+        if (!auth.currentUser) await signInAnonymously(auth);
+        const snapshot = await getDocs(collection(db, 'abandonedCarts'));
+        const carts = snapshot.docs.map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+        abandonedCount.textContent = `Покинутих кошиків: ${carts.length}`;
+        const itemsCount = carts.reduce((s, c) => s + (Array.isArray(c.items) ? c.items.reduce((q, i) => q + (Number(i.qty) || 0), 0) : 0), 0);
+        const totalSum = carts.reduce((s, c) => s + (Number(c.total) || 0), 0);
+        abandonedCount.textContent = `Покинутих кошиків: ${carts.length}`;
+        const summary = document.querySelector('#abandonedSummary');
+        summary.hidden = !carts.length;
+        document.querySelector('#sumCarts').textContent = carts.length;
+        document.querySelector('#sumItems').textContent = itemsCount + ' шт';
+        document.querySelector('#sumTotal').textContent = totalSum.toLocaleString('uk-UA') + ' грн';
+        abandonedRoot.innerHTML = carts.length ? carts.map(c => {
+          const items = Array.isArray(c.items) ? c.items : [];
+          const initials = String(c.name || '').trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase() || '?';
+          const rows = items.map(i => {
+            const qty = Number(i.qty) || 0, price = Number(i.price) || 0;
+            return `<div class="cart-item">
+              ${i.image ? `<img src="${esc(i.image)}" alt="${esc(i.name || 'Товар')}" loading="lazy">` : `<img src="image/image-svgrepo-com.svg" alt="" loading="lazy" class="cart-item-noimg">`}
+              <div class="ci-info"><div class="ci-name">${esc(i.name || 'Товар')}</div>
+                <div class="ci-meta">${i.sku ? 'Артикул: ' + esc(i.sku) + ' · ' : ''}${qty} × ${price.toLocaleString('uk-UA')} грн</div></div>
+              <div class="ci-sum">${(qty * price).toLocaleString('uk-UA')} грн</div>
+            </div>` }).join('');
+          const payNames = { cod: 'Наложений платіж', card: 'Картка онлайн', prepaid: 'Передоплата' };
+          const pay = payNames[c.paymentMethod] || c.paymentMethod || '—';
+          const stepNames = ['Доставка', 'Контакти', 'Оплата', 'Підтвердження'];
+          const step = c.step !== undefined && c.step !== null ? stepNames[Number(c.step)] || ('Крок ' + (Number(c.step) + 1)) : '—';
+          const sum = Number(c.total) || items.reduce((s, i) => s + (Number(i.qty) || 0) * (Number(i.price) || 0), 0);
+          return `<article class="cart-card">
+            <div class="cart-head">
+              <div class="who"><div class="cart-avatar">${esc(initials)}</div>
+                <div><b>${esc(c.name || 'Без імені')}</b><div class="muted">${c.phone ? '📞 ' + esc(c.phone) : 'Телефон не вказано'}</div></div></div>
+              <div class="cart-badges">
+                <span class="badge orange">🛒 ${esc(step)}</span>
+                <span class="badge blue">🚚 ${esc(c.carrier || '—')}</span>
+                <span class="badge green">💳 ${esc(pay)}</span>
+              </div>
+            </div>
+            <div class="cart-body">
+              <div class="cart-items">${rows || '<div class="empty">Кошик порожній</div>'}</div>
+              <div class="cart-side">
+                <div class="cart-info">
+                  <div class="row"><span>ID</span><span>${esc(c.id)}</span></div>
+                  <div class="row"><span>Створено</span><span>${esc(date(c.createdAt))}</span></div>
+                  <div class="row"><span>Оновлено</span><span>${esc(date(c.updatedAt))}</span></div>
+                  <div class="row"><span>Місто</span><span>${esc(c.city || '—')}</span></div>
+                  <div class="row"><span>Відділення</span><span>${esc(c.branch || '—')}</span></div>
+                </div>
+                <div class="cart-total"><span>Сума кошика</span><span class="amount">${sum.toLocaleString('uk-UA')} грн</span></div>
+                <div class="cart-actions">
+                  ${c.phone ? `<a class="btn btn-secondary" href="tel:${esc(String(c.phone).replace(/[^+\d]/g, ''))}">📞 Подзвонити</a>` : ''}
+                  <button type="button" class="btn btn-danger" data-abandoned-delete="${esc(c.id)}">Видалити</button>
+                </div>
+              </div>
+            </div>
+          </article>` }).join('') : '<div class="empty">Покинутих кошиків немає</div>';
+      } catch (error) { abandonedCount.textContent = 'Помилка'; abandonedRoot.innerHTML = `<div class="error">Не вдалося завантажити покинуті кошики: ${esc(error.message)}</div>` }
+    }
+    window.loadAbandoned = loadAbandoned;
+    document.querySelector('#abandonedRefresh').addEventListener('click', loadAbandoned);
+    abandonedRoot.addEventListener('click', async e => {
+      const button = e.target.closest('[data-abandoned-delete]'); if (!button) return;
+      const id = button.dataset.abandonedDelete;
+      if (!confirm('Видалити покинутий кошик ' + id + '?')) return;
+      button.disabled = true;
+      try {
+        if (!auth.currentUser) await signInAnonymously(auth);
+        await deleteDoc(doc(db, 'abandonedCarts', id));
+        await loadAbandoned();
+      } catch (error) { alert(`Не вдалося видалити покинутий кошик: ${error.message}`); button.disabled = false }
+    });
+    const categoryModal = document.querySelector('#categoryModal'), categoryForm = document.querySelector('#categoryForm');
+    let editingCategoryId = null;
+    
+    // Open create category modal
+    document.querySelector('#addCategory').addEventListener('click', () => {
+      editingCategoryId = null;
+      document.querySelector('#categoryName').value = '';
+      categoryModal.hidden = false;
+      document.querySelector('#categoryName').focus();
+    });
+    
+    const closeCategory = () => {
+      categoryModal.hidden = true;
+      categoryForm.reset();
+      editingCategoryId = null;
+    };
+    
+    document.querySelector('#closeCategory').addEventListener('click', closeCategory);
+    document.querySelector('#cancelCategory').addEventListener('click', closeCategory);
+    categoryModal.addEventListener('click', e => { if (e.target === categoryModal) closeCategory() });
+    
+    // Handle category form submit (create or update)
+    categoryForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const button = e.submitter;
+      button.disabled = true;
+      try {
+        if (!auth.currentUser) await signInAnonymously(auth);
+        const name = document.querySelector('#categoryName').value.trim();
+        const slug = name.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9а-яіїєґ]+/gi, '-').replace(/^-|-$/g, '');
+        
+        if (editingCategoryId) {
+          // Update existing category
+          await updateDoc(doc(db, 'categories', editingCategoryId), { name, slug });
+        } else {
+          // Create new category
+          await addDoc(collection(db, 'categories'), { name, slug, createdAt: serverTimestamp() });
+        }
+        
+        closeCategory();
+        await loadCategories();
+      } catch (error) {
+        alert(`Не вдалося зберегти категорію: ${error.message}`);
+      } finally {
+        button.disabled = false;
+      }
+    });
+    
+    // Category actions: edit, toggle hidden, delete, reorder
+    categoryRoot.addEventListener('click', async e => {
+      const article = e.target.closest('article.product');
+      if (!article) return;
+      const id = article.dataset.id;
+      
+      // Edit category
+      if (e.target.classList.contains('edit-category')) {
+        const cat = categories.find(c => c.id === id);
+        if (!cat) return;
+        editingCategoryId = id;
+        document.querySelector('#categoryName').value = cat.name;
+        categoryModal.hidden = false;
+        document.querySelector('#categoryName').focus();
+      }
+      // Toggle hidden status
+      else if (e.target.classList.contains('toggle-category')) {
+        const cat = categories.find(c => c.id === id);
+        if (!cat) return;
+        const newHidden = !cat.hidden;
+        await updateDoc(doc(db, 'categories', id), { hidden: newHidden });
+        await loadCategories();
+      }
+      // Delete category
+      else if (e.target.classList.contains('delete-category')) {
+        if (!confirm('Видалити категорію? Всі товари з цією категорією залишаться без неї.')) return;
+        await deleteDoc(doc(db, 'categories', id));
+        await loadCategories();
+      }
+      // Move category up
+      else if (e.target.classList.contains('move-up')) {
+        const articles = Array.from(categoryRoot.querySelectorAll('article.product'));
+        const index = articles.findIndex(a => a.dataset.id === id);
+        if (index > 0) {
+          const targetId = articles[index - 1].dataset.id;
+          const currentOrder = Number(article.dataset.order || 0);
+          const targetOrder = Number(articles[index -1].dataset.order || 0);
+          await updateDoc(doc(db, 'categories', id), { order: targetOrder });
+          await updateDoc(doc(db, 'categories', targetId), { order: currentOrder });
+          await loadCategories();
+        }
+      }
+      // Move category down
+      else if (e.target.classList.contains('move-down')) {
+        const articles = Array.from(categoryRoot.querySelectorAll('article.product'));
+        const index = articles.findIndex(a => a.dataset.id === id);
+        if (index < articles.length -1) {
+          const targetId = articles[index +1].dataset.id;
+          const currentOrder = Number(article.dataset.order || 0);
+          const targetOrder = Number(articles[index +1].dataset.order || 0);
+          await updateDoc(doc(db, 'categories', id), { order: targetOrder });
+          await updateDoc(doc(db, 'categories', targetId), { order: currentOrder });
+          await loadCategories();
+        }
+      }
+    });
+    const modal = document.querySelector('#productModal'), form = document.querySelector('#productForm'), photoInput = document.querySelector('#productPhotos'), preview = document.querySelector('#photoPreview'); let photoData = [], thumbData = [], editingProductId = null;
+
+    // ===== Фасування (варіанти товару, по штуках) =====
+    const variantList = document.querySelector('#variantList');
+    const parseCount = (v = {}) => {
+      if (v.count) return Math.max(1, Number(v.count) || 1);
+      const m = String(v.label || '').match(/(\d+)\s*[×xх*]/i);
+      if (m) return parseInt(m[1], 10);
+      const m2 = String(v.label || '').match(/^(\d+)\s*шт/i);
+      if (m2) return parseInt(m2[1], 10);
+      return 1;
+    };
+    const countLabel = c => c <= 1 ? '1 шт' : `${c} шт`;
+    const addVariantRow = (v = {}) => {
+      const row = document.createElement('div');
+      row.className = 'variant-row' + (v.enabled === false ? ' off' : '');
+      const count = parseCount(v);
+      row.innerHTML = `<label class="v-on" title="Показувати це фасування на сайті"><input type="checkbox" class="v-enabled" ${v.enabled === false ? '' : 'checked'}> Увімк.</label>
+        <input type="number" class="v-count" min="1" step="1" placeholder="К-сть, шт" value="${esc(count)}">
+        <input type="number" class="v-price" min="0" step="0.01" placeholder="Ціна, грн" value="${esc(v.price ?? '')}">
+        <span class="v-preview"></span>
+        <button type="button" class="v-del" title="Видалити">×</button>`;
+      const updatePreview = () => { row.querySelector('.v-preview').textContent = countLabel(Math.max(1, Number(row.querySelector('.v-count').value) || 1)); };
+      row.querySelector('.v-count').addEventListener('input', updatePreview);
+      updatePreview();
+      row.querySelector('.v-enabled').addEventListener('change', e => row.classList.toggle('off', !e.target.checked));
+      row.querySelector('.v-del').addEventListener('click', () => row.remove());
+      variantList.appendChild(row);
+    };
+    document.querySelector('#addVariant').addEventListener('click', () => addVariantRow());
+    const collectVariants = () => Array.from(variantList.querySelectorAll('.variant-row')).map(row => {
+      const count = Math.max(1, Number(row.querySelector('.v-count').value) || 1);
+      const price = row.querySelector('.v-price').value === '' ? null : Number(row.querySelector('.v-price').value);
+      return {
+        enabled: row.querySelector('.v-enabled').checked,
+        count: count,
+        label: countLabel(count),
+        price: price
+      };
+    }).filter(v => v.price !== null);
+
+    const renderPhotos = () => { preview.innerHTML = photoData.map((src, i) => `<div class="photo-item"><img src="${esc(src)}" alt="Фото ${i + 1}"><span class="photo-num">${i + 1}</span><div class="photo-controls"><button type="button" data-photo-up="${i}" ${i === 0 ? 'disabled' : ''} title="Перемістити вище">↑</button><button type="button" data-photo-down="${i}" ${i === photoData.length - 1 ? 'disabled' : ''} title="Перемістити нижче">↓</button><button type="button" data-photo-del="${i}" title="Видалити фото">×</button></div></div>`).join('') };
+    const movePhoto = (i, dir) => { const j = i + dir; if (j < 0 || j >= photoData.length) return; [photoData[i], photoData[j]] = [photoData[j], photoData[i]]; renderPhotos() };
+    preview.addEventListener('click', e => { const up = e.target.closest('[data-photo-up]'), down = e.target.closest('[data-photo-down]'), del = e.target.closest('[data-photo-del]'); if (up) movePhoto(Number(up.dataset.photoUp), -1); else if (down) movePhoto(Number(down.dataset.photoDown), 1); else if (del) { photoData.splice(Number(del.dataset.photoDel), 1); renderPhotos() } });
+    const openModal = async (product = null, id = null) => { editingProductId = id; document.querySelector('#productModalTitle').textContent = product ? 'Редагувати товар' : 'Новий товар'; modal.hidden = false; await loadProductCategories(); variantList.innerHTML = ''; (Array.isArray(product?.variants) ? product.variants : []).forEach(v => addVariantRow(v)); if (product) { ['Name', 'Article', 'Description', 'Characteristics', 'Composition', 'Price'].forEach(k => { const el = document.querySelector('#product' + k); el.value = product[k.toLowerCase()] ?? '' }); document.querySelector('#productHeat').value = String(Math.min(5, Math.max(1, Number(product.heat ?? product.spicy ?? 3) || 3))); const selected = product.categoryIds || []; document.querySelectorAll('#productCategories option').forEach(o => o.selected = selected.includes(o.value)); photoData = product.images || [product.image].filter(Boolean); thumbData = product.imageThumb ? [product.imageThumb] : []; renderPhotos() } document.querySelector('#productName').focus() }, closeModal = () => { modal.hidden = true; form.reset(); photoData = []; thumbData = []; editingProductId = null; preview.innerHTML = ''; variantList.innerHTML = '' };
+    document.querySelector('#addProduct').addEventListener('click', openModal); document.querySelector('#closeProduct').addEventListener('click', closeModal); document.querySelector('#cancelProduct').addEventListener('click', closeModal); modal.addEventListener('click', e => { if (e.target === modal) closeModal() });
+    /* Обробка фото при завантаженні: ліміт 5 МБ, зменшення до 1200px,
+       конвертація у WebP (якщо браузер вміє) + окрема мініатюра 400px для каталогу. */
+    const MAX_UPLOAD = 5 * 1024 * 1024;
+    function processImageFile(file) {
+      return new Promise((resolve, reject) => {
+        if (file.size > MAX_UPLOAD) { reject(new Error(`Файл ${file.name} більший за 5 МБ. Оберіть менше фото або стисніть його.`)); return; }
+        if (!/^image\/(png|jpe?g|webp)$/i.test(file.type)) { reject(new Error(`Файл ${file.name} — не зображення (підтримуються JPG, PNG, WebP).`)); return; }
+        const img = new Image();
+        img.onload = () => {
+          const draw = maxW => {
+            const scale = Math.min(1, maxW / img.naturalWidth);
+            const cv = document.createElement('canvas');
+            cv.width = Math.max(1, Math.round(img.naturalWidth * scale));
+            cv.height = Math.max(1, Math.round(img.naturalHeight * scale));
+            cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+            let url = cv.toDataURL('image/webp', 0.82);
+            if (!url.startsWith('data:image/webp')) url = cv.toDataURL('image/jpeg', 0.82); // Safari без WebP-енкодера
+            return url;
+          };
+          resolve({ large: draw(1200), thumb: draw(400) });
+        };
+        img.onerror = () => reject(new Error(`Не вдалося прочитати ${file.name}`));
+        img.src = URL.createObjectURL(file);
+      });
+    }
+    photoInput.addEventListener('change', async () => {
+      const files = Array.from(photoInput.files);
+      photoInput.value = '';
+      for (const file of files) {
+        try {
+          const { large, thumb } = await processImageFile(file);
+          photoData.push(large); thumbData.push(thumb); renderPhotos();
+        } catch (e) { alert(e.message); }
+      }
+    });
+    form.addEventListener('submit', async e => { e.preventDefault(); const save = e.submitter; const selectedCategories = Array.from(document.querySelector('#productCategories').selectedOptions).map(o => o.value); if (!selectedCategories.length) { alert('Виберіть хоча б одну категорію для товару'); save.disabled = false; return } save.disabled = true; try { if (!auth.currentUser) await signInAnonymously(auth); const data = { name: document.querySelector('#productName').value.trim(), article: document.querySelector('#productArticle').value.trim(), description: document.querySelector('#productDescription').value.trim(), characteristics: document.querySelector('#productCharacteristics').value.trim(), composition: document.querySelector('#productComposition').value.trim(), price: Number(document.querySelector('#productPrice').value), heat: Math.min(5, Math.max(1, Number(document.querySelector('#productHeat').value) || 3)), categoryIds: selectedCategories, images: photoData, image: photoData[0] || '', imageThumb: thumbData[0] || photoData[0] || '', imgW: null, imgH: null, variants: collectVariants() }; if (editingProductId) await updateDoc(doc(db, 'products', editingProductId), data); else await addDoc(collection(db, 'products'), { ...data, createdAt: serverTimestamp() }); closeModal(); await loadProducts() } catch (error) { alert(`Не вдалося зберегти товар: ${error.message}`) } finally { save.disabled = false } });
+    productRoot.addEventListener('click', async e => {
+      const button = e.target.closest('[data-edit-product]');
+      if (button) {
+        const snapshot = await getDocs(collection(db, 'products'));
+        const item = snapshot.docs.find(d => d.id === button.dataset.editProduct);
+        if (item) openModal(item.data(), item.id);
+        return;
+      }
+      // Toggle product hidden status
+      const toggleBtn = e.target.closest('.toggle-product');
+      if (toggleBtn) {
+        const article = toggleBtn.closest('article.product');
+        const id = article.dataset.id;
+        if (!id) return;
+        // Get product from Firestore directly
+        const productSnap = await getDoc(doc(db, 'products', id));
+        if (!productSnap.exists()) return;
+        const product = productSnap.data();
+        const newHidden = !product.hidden;
+        await updateDoc(doc(db, 'products', id), { hidden: newHidden });
+        await loadProducts();
+      }
+    });
+
+    // ===== Склад =====
+    const stockRoot = document.querySelector('#stockList'), stockCount = document.querySelector('#stockCount'), stockPageEl = document.querySelector('#stockPage');
+    const STOCK_PAGE_SIZE = 10; let stockItems = [], stockPage = 0;
+    async function loadStock() {
+      stockRoot.innerHTML = '<div class="empty">Завантаження товарів…</div>';
+      try {
+        const snapshot = await getDocs(collection(db, 'products'));
+        stockItems = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        stockCount.textContent = `Товарів: ${stockItems.length}`;
+        stockPage = 0; renderStock(); loadLastSync();
+      } catch (error) { stockCount.textContent = 'Помилка'; stockRoot.innerHTML = `<div class="error">Не вдалося завантажити склад: ${esc(error.message)}</div>` }
+    }
+    function renderStock() {
+      const pages = Math.max(1, Math.ceil(stockItems.length / STOCK_PAGE_SIZE));
+      if (stockPage >= pages) stockPage = pages - 1;
+      const slice = stockItems.slice(stockPage * STOCK_PAGE_SIZE, (stockPage + 1) * STOCK_PAGE_SIZE);
+      stockPageEl.textContent = `Стор. ${stockPage + 1} з ${pages}`;
+      document.querySelector('#stockPrev').disabled = stockPage === 0;
+      document.querySelector('#stockNext').disabled = stockPage >= pages - 1;
+      if (!stockItems.length) { stockRoot.innerHTML = '<div class="empty">Товарів ще немає</div>'; return }
+      stockRoot.innerHTML = slice.map(p => {
+        const name = p.name || p.title || 'Без назви', images = p.images || [p.image, p.imageUrl].filter(Boolean);
+        const stock = p.stock ?? p.quantity ?? 0;
+        const fromCrm = p.stockSource === 'keycrm';
+        const crmInfo = fromCrm ? `<span class="crm-badge">KeyCRM</span> <span class="muted">Доступно: ${esc(stock)} · Усього: ${esc(p.crmQuantity ?? 0)} · Резерв: ${esc(p.crmReserve ?? 0)}</span>` : '';
+        const control = fromCrm
+          ? `<label class="muted">Залишок: <input class="stock-input" type="number" value="${esc(stock)}" disabled title="Залишок керується з KeyCRM"></label>`
+          : `<label class="muted">Залишок: <input class="stock-input" type="number" min="0" step="1" value="${esc(stock)}" data-stock-input="${esc(p.id)}"></label><button class="stock-save" data-stock-save="${esc(p.id)}">Зберегти</button>`;
+        return `<article class="product"><img src="${esc(images[0] || 'image/image-svgrepo-com.svg')}" alt="${esc(name)}"><div><h3>${esc(name)}</h3><div class="muted">Артикул: ${esc(p.article || p.sku || '—')}</div><div>${crmInfo}</div></div><div class="product-actions">${control}</div></article>`
+      }).join('')
+    }
+    document.querySelector('#stockPrev').addEventListener('click', () => { if (stockPage > 0) { stockPage--; renderStock() } });
+    document.querySelector('#stockNext').addEventListener('click', () => { if (stockPage < (Math.ceil(stockItems.length / STOCK_PAGE_SIZE) - 1)) { stockPage++; renderStock() } });
+    stockRoot.addEventListener('click', async e => {
+      const button = e.target.closest('[data-stock-save]'); if (!button) return;
+      const id = button.dataset.stockSave, input = stockRoot.querySelector(`[data-stock-input="${id}"]`);
+      const value = Math.max(0, parseInt(input.value, 10) || 0);
+      button.disabled = true; button.textContent = '…';
+      try {
+        if (!auth.currentUser) await signInAnonymously(auth);
+        await updateDoc(doc(db, 'products', id), { stock: value });
+        const item = stockItems.find(p => p.id === id); if (item) item.stock = value;
+        button.textContent = 'Збережено ✓'; setTimeout(() => { button.textContent = 'Зберегти'; button.disabled = false }, 1500);
+      } catch (error) { alert(`Не вдалося зберегти залишок: ${error.message}`); button.textContent = 'Зберегти'; button.disabled = false }
+    });
+    window.loadStock = loadStock;
+
+    // Шукає фото та артикул у будь-якій структурі товарної позиції в замовленні.
+    const imageKeys = ['image', 'imageUrl', 'photo', 'photoUrl', 'picture', 'thumbnail'];
+    const articleKeys = ['article', 'articul', 'sku', 'vendorCode', 'productCode', 'code', 'артикул'];
+    const clean = v => String(v ?? '').trim().toLowerCase().replace(/[\s_-]+/g, '');
+    function findPairs(value, pairs = []) {
+      if (!value || typeof value !== 'object') return pairs;
+      if (!Array.isArray(value)) {
+        const image = imageKeys.map(k => value[k]).find(v => typeof v === 'string' && /^https?:\/\//i.test(v));
+        const article = articleKeys.map(k => value[k]).find(v => v !== undefined && v !== null && String(v).trim());
+        if (image && article) pairs.push({ article: String(article), image });
+        Object.values(value).forEach(v => findPairs(v, pairs));
+      } else value.forEach(v => findPairs(v, pairs));
+      return pairs;
+    }
+    const productArticle = p => articleKeys.map(k => p[k]).find(v => v !== undefined && v !== null && String(v).trim());
+    async function syncOrderImages() {
+      const button = document.querySelector('#syncImages'); button.disabled = true; button.textContent = 'Синхронізація…';
+      try {
+        if (!auth.currentUser) await signInAnonymously(auth);
+        const [orders, products] = await Promise.all([getDocs(collection(db, 'orders')), getDocs(collection(db, 'products'))]);
+        const photos = new Map(); orders.docs.forEach(order => findPairs(order.data()).forEach(pair => photos.set(clean(pair.article), pair.image)));
+        let updated = 0, matched = 0;
+        await Promise.all(products.docs.map(async product => {
+          const article = productArticle(product.data()); const image = article && photos.get(clean(article));
+          if (!image) return;
+          matched++;
+          const current = product.data().image || product.data().imageUrl || product.data().photo;
+          if (current !== image) { await updateDoc(doc(db, 'products', product.id), { image }); updated++ }
+        }));
+        button.textContent = `Готово: ${updated} фото оновлено`;
+        count.textContent = `Знайдено фото: ${photos.size}; збігів товарів: ${matched}; оновлено: ${updated}`;
+        setTimeout(() => { button.textContent = 'Підставити фото з замовлень'; button.disabled = false }, 4000);
+      } catch (error) { button.disabled = false; button.textContent = 'Помилка синхронізації'; count.textContent = `Не вдалося оновити фото: ${error.message}`; console.error(error) }
+    }
+    document.querySelector('#refresh').addEventListener('click', () => loadProductCategories().then(loadProducts)); document.querySelector('#syncImages').addEventListener('click', syncOrderImages); loadProductCategories().then(loadProducts);
+
+    // ===== KeyCRM: налаштування та синхронізація залишків =====
+    const KEYCRM_URL = 'https://openapi.keycrm.app/v1/offers/stocks';
+    const settingsMsg = document.querySelector('#settingsMessage'), keyInput = document.querySelector('#keycrmKey'), keyMaskedEl = document.querySelector('#keyMasked');
+    const maskKey = k => k ? `••••••••${String(k).slice(-4)}` : '';
+    let keycrmSettings = { apiKey: '', autoSync: false, intervalMinutes: 10 }, syncTimer = null, syncRunning = false;
+
+    async function loadSettings() {
+      try {
+        const snap = await getDoc(doc(db, 'settings', 'keycrm'));
+        if (snap.exists()) keycrmSettings = { apiKey: snap.data().apiKey || '', autoSync: !!snap.data().autoSync, intervalMinutes: Number(snap.data().intervalMinutes) || 10 };
+      } catch (error) { settingsMsg.textContent = `Не вдалося завантажити налаштування: ${error.message}` }
+      keyInput.value = '';
+      keyInput.placeholder = keycrmSettings.apiKey ? `Ключ збережено (${maskKey(keycrmSettings.apiKey)})` : 'Введіть API-ключ';
+      keyMaskedEl.textContent = keycrmSettings.apiKey ? `Збережений ключ: ${maskKey(keycrmSettings.apiKey)}` : 'Ключ ще не збережено';
+      document.querySelector('#keycrmAuto').checked = keycrmSettings.autoSync;
+      document.querySelector('#keycrmInterval').value = keycrmSettings.intervalMinutes;
+      setupAutoSync();
+    }
+    document.querySelector('#toggleKey').addEventListener('click', () => { const show = keyInput.type === 'password'; keyInput.type = show ? 'text' : 'password'; document.querySelector('#toggleKey').textContent = show ? 'Сховати' : 'Показати' });
+    document.querySelector('#saveSettings').addEventListener('click', async e => {
+      const button = e.target; button.disabled = true; settingsMsg.textContent = ''; settingsMsg.style.color = '';
+      try {
+        if (!auth.currentUser) await signInAnonymously(auth);
+        const interval = Math.max(1, parseInt(document.querySelector('#keycrmInterval').value, 10) || 10);
+        const data = { autoSync: document.querySelector('#keycrmAuto').checked, intervalMinutes: interval, updatedAt: serverTimestamp() };
+        const newKey = keyInput.value.trim();
+        if (newKey) data.apiKey = newKey; // не перезаписуємо ключ, якщо поле не змінювалося
+        await setDoc(doc(db, 'settings', 'keycrm'), data, { merge: true });
+        if (newKey) keycrmSettings.apiKey = newKey;
+        keycrmSettings.autoSync = data.autoSync; keycrmSettings.intervalMinutes = interval;
+        keyInput.value = ''; keyInput.placeholder = `Ключ збережено (${maskKey(keycrmSettings.apiKey)})`;
+        keyMaskedEl.textContent = keycrmSettings.apiKey ? `Збережений ключ: ${maskKey(keycrmSettings.apiKey)}` : 'Ключ ще не збережено';
+        settingsMsg.style.color = 'var(--admin-color-success)'; settingsMsg.textContent = 'Налаштування збережено ✓';
+        setupAutoSync();
+      } catch (error) { settingsMsg.style.color = 'var(--admin-color-error)'; settingsMsg.textContent = `Не вдалося зберегти: ${error.message}` }
+      finally { button.disabled = false }
+    });
+    document.querySelector('#testConnection').addEventListener('click', async e => {
+      const button = e.target; button.disabled = true; settingsMsg.textContent = 'Перевірка підключення…'; settingsMsg.style.color = '';
+      try {
+        const key = keyInput.value.trim() || keycrmSettings.apiKey;
+        if (!key) throw new Error('Ключ не задано. Введіть API-ключ і збережіть налаштування.');
+        const response = await fetch(`${KEYCRM_URL}?limit=1&page=1`, { headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' } });
+        if (response.status === 401) throw new Error('Невірний API-ключ');
+        if (!response.ok) throw new Error(`KeyCRM відповів помилкою: HTTP ${response.status}`);
+        const json = await response.json();
+        settingsMsg.style.color = 'var(--admin-color-success)'; settingsMsg.textContent = `Підключено ✓ (товарів у KeyCRM: ${json.total ?? '—'})`;
+      } catch (error) { settingsMsg.style.color = 'var(--admin-color-error)'; settingsMsg.textContent = `Помилка: ${error.message}` }
+      finally { button.disabled = false }
+    });
+
+    // Клієнт KeyCRM: пагінація, retry, затримки між сторінками
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    async function keycrmPage(key, page, retries = 3) {
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        let response;
+        try {
+          response = await fetch(`${KEYCRM_URL}?limit=50&page=${page}&filter[details]=true`, { headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' } });
+        } catch (error) { // мережева помилка
+          if (attempt === retries) throw new Error('Немає з\'єднання з KeyCRM. Перевірте мережу.');
+          await sleep(2000 * (attempt + 1)); continue;
+        }
+        if (response.status === 401) throw new Error('Невірний API-ключ');
+        if (response.status === 429 || response.status >= 500) {
+          if (attempt === retries) throw new Error(`KeyCRM тимчасово недоступний: HTTP ${response.status}`);
+          await sleep(3000 * (attempt + 1)); continue;
+        }
+        if (!response.ok) throw new Error(`KeyCRM відповів помилкою: HTTP ${response.status}`);
+        return response.json();
+      }
+    }
+    async function fetchAllStocks(key) {
+      const items = []; let page = 1;
+      while (true) {
+        const json = await keycrmPage(key, page);
+        items.push(...(json.data || []));
+        if (!json.data || !json.data.length || !json.next_page_url) break;
+        page++; await sleep(1100); // ~60 запитів/хв
+      }
+      return items;
+    }
+
+    // Синхронізація залишків
+    async function runKeycrmSync() {
+      if (syncRunning) return;
+      const key = keycrmSettings.apiKey;
+      if (!key) { setSyncStatus('err', 'Синхронізація неможлива: не задано API-ключ KeyCRM'); return }
+      syncRunning = true;
+      const syncButton = document.querySelector('#syncKeycrm');
+      if (syncButton) { syncButton.disabled = true; syncButton.textContent = 'Синхронізація…' }
+      const startedAt = new Date();
+      setSyncStatus('', 'Синхронізація виконується…');
+      // lock у Firestore — захист від одночасного запуску
+      const lockRef = doc(db, 'settings', 'keycrmSyncLock');
+      try {
+        const lock = await getDoc(lockRef);
+        if (lock.exists()) {
+          const started = lock.data().startedAt?.toDate?.() || new Date(0);
+          if (Date.now() - started.getTime() < 10 * 60 * 1000) throw new Error('Синхронізація вже виконується (запущена іншою сесією)');
+        }
+        await setDoc(lockRef, { startedAt: new Date() });
+        if (!auth.currentUser) await signInAnonymously(auth);
+        const stocks = await fetchAllStocks(key);
+        const bySku = new Map();
+        stocks.forEach(item => { const sku = String(item.sku ?? '').trim(); if (sku) bySku.set(clean(sku), item); else console.warn('KeyCRM: позиція без SKU пропущена', item.id) });
+        const snapshot = await getDocs(collection(db, 'products'));
+        let updated = 0, skipped = 0; const unmatched = []; const updates = [];
+        snapshot.docs.forEach(p => {
+          const product = p.data();
+          const sku = productArticle(product);
+          if (!sku) { skipped++; return }
+          const match = bySku.get(clean(sku));
+          if (!match) { unmatched.push(sku); return }
+          const quantity = Number(match.quantity) || 0, reserve = Number(match.reserve) || 0;
+          const available = Math.max(0, quantity - reserve);
+          updates.push({ ref: p.ref, data: { stock: available, crmQuantity: quantity, crmReserve: reserve, crmWarehouses: match.warehouse || [], crmSku: match.sku, stockSource: 'keycrm', stockSyncedAt: new Date().toISOString() } });
+          updated++;
+        });
+        // пакетне оновлення чанками по 450 операцій
+        for (let i = 0; i < updates.length; i += 450) {
+          const batch = writeBatch(db);
+          updates.slice(i, i + 450).forEach(u => batch.update(u.ref, u.data));
+          await batch.commit();
+        }
+        if (unmatched.length) console.warn('KeyCRM: товари без збігу SKU пропущені:', unmatched.join(', '));
+        const finishedAt = new Date();
+        await addDoc(collection(db, 'syncLogs'), { startedAt: startedAt.toISOString(), finishedAt: finishedAt.toISOString(), status: 'ok', processed: stocks.length, updated, skipped, error: '' });
+        setSyncStatus('ok', `Остання синхронізація: ${finishedAt.toLocaleString('uk-UA')} · Успіх · Оновлено товарів: ${updated}`);
+        if (document.querySelector('#stockSection') && !document.querySelector('#stockSection').hidden) loadStock();
+      } catch (error) {
+        const finishedAt = new Date();
+        try { await addDoc(collection(db, 'syncLogs'), { startedAt: startedAt.toISOString(), finishedAt: finishedAt.toISOString(), status: 'error', processed: 0, updated: 0, skipped: 0, error: error.message }) } catch { }
+        setSyncStatus('err', `Остання синхронізація: ${finishedAt.toLocaleString('uk-UA')} · Помилка: ${error.message}`);
+      } finally {
+        try { await deleteDoc(lockRef) } catch { }
+        syncRunning = false;
+        if (syncButton) { syncButton.textContent = 'Синхронізувати зараз'; syncButton.disabled = false }
+      }
+    }
+    function setSyncStatus(cls, text) { const el = document.querySelector('#syncStatus'); if (!el) return; el.className = `sync-status ${cls}`; el.textContent = text }
+    async function loadLastSync() {
+      try {
+        const snapshot = await getDocs(query(collection(db, 'syncLogs'), orderBy('finishedAt', 'desc')));
+        const last = snapshot.docs[0]?.data();
+        if (!last) { setSyncStatus('', 'Остання синхронізація: —'); return }
+        const when = new Date(last.finishedAt || last.startedAt).toLocaleString('uk-UA');
+        if (last.status === 'ok') setSyncStatus('ok', `Остання синхронізація: ${when} · Успіх · Оновлено товарів: ${last.updated}`);
+        else setSyncStatus('err', `Остання синхронізація: ${when} · Помилка: ${last.error || 'невідома'}`);
+      } catch { setSyncStatus('', 'Остання синхронізація: —') }
+    }
+    function setupAutoSync() {
+      if (syncTimer) { clearInterval(syncTimer); syncTimer = null }
+      if (keycrmSettings.autoSync && keycrmSettings.apiKey) {
+        const ms = Math.max(1, keycrmSettings.intervalMinutes) * 60 * 1000;
+        syncTimer = setInterval(runKeycrmSync, ms);
+      }
+    }
+    document.querySelector('#syncKeycrm').addEventListener('click', runKeycrmSync);
+    loadSettings(); loadLastSync();
+  </script>
+</body>
+
+</html>

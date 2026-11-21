@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="uk">
+
+<head>
+   <meta charset="utf-8">
+   <meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+   <title>Замовлення клієнтів — база даних</title>
+   <link rel="preconnect" href="https://fonts.googleapis.com">
+   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+   <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&family=Inter:wght@400;500;600&display=swap&subset=cyrillic,latin"
+      rel="stylesheet">
+   <style>
+      :root {
+         color-scheme: light;
+         box-sizing: border-box;
+         --color-accent: #FF6A1A;
+         --color-ink: #1B1B1B;
+         --color-cream: #FFF4E6;
+         --color-white: #FFFFFF;
+      }
+
+      *,
+      *::before,
+      *::after {
+         box-sizing: inherit
+      }
+
+      body {
+         margin: 0;
+         padding: 24px 16px calc(32px + env(safe-area-inset-bottom, 0px));
+         font: 14px/1.45 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+         background: var(--color-cream);
+         color: var(--color-ink)
+      }
+
+      .wrap {
+         max-width: 1200px;
+         margin: 0 auto
+      }
+
+      h1 {
+         font: 800 clamp(20px, 3.5vw, 28px) 'Montserrat', sans-serif;
+         margin: 0 0 4px
+      }
+
+      .sub {
+         color: rgba(27, 27, 27, .6);
+         margin: 0 0 20px;
+         font-size: 13px
+      }
+
+      .toolbar {
+         display: flex;
+         flex-wrap: wrap;
+         gap: 10px;
+         align-items: center;
+         margin-bottom: 14px
+      }
+
+      .toolbar input[type="search"] {
+         flex: 1 1 240px;
+         min-width: 200px;
+         padding: 11px 16px;
+         border: 2px solid var(--color-ink);
+         border-radius: 999px;
+         background: var(--color-white);
+         font: inherit;
+         outline: none
+      }
+
+      .toolbar input[type="search"]:focus {
+         border-color: var(--color-accent)
+      }
+
+      .toolbar label {
+         display: inline-flex;
+         align-items: center;
+         gap: 8px;
+         padding: 10px 16px;
+         border: 2px solid var(--color-ink);
+         border-radius: 999px;
+         background: var(--color-white);
+         font-weight: 600;
+         cursor: pointer;
+         user-select: none
+      }
+
+      .toolbar button {
+         padding: 11px 20px;
+         border: 2px solid var(--color-ink);
+         border-radius: 999px;
+         background: var(--color-ink);
+         color: var(--color-cream);
+         font: 700 14px 'Montserrat', sans-serif;
+         cursor: pointer;
+         transition: background .16s ease-out, color .16s ease-out
+      }
+
+      .toolbar button:hover {
+         background: var(--color-accent);
+         border-color: var(--color-accent);
+         color: var(--color-white)
+      }
+
+      .stats {
+         display: flex;
+         flex-wrap: wrap;
+         gap: 8px 24px;
+         margin: 0 0 14px;
+         font-weight: 600;
+         font-size: 13px;
+         color: rgba(27, 27, 27, .75)
+      }
+
+      .stats b {
+         color: var(--color-ink)
+      }
+
+      .status {
+         padding: 14px 18px;
+         border: 2px solid var(--color-ink);
+         border-radius: 16px;
+         background: var(--color-white);
+         margin-bottom: 14px;
+         font-weight: 500
+      }
+
+      .status.is-err {
+         border-color: #c62828;
+         color: #c62828
+      }
+
+      .table-card {
+         border: 2px solid var(--color-ink);
+         border-radius: 20px;
+         background: var(--color-white);
+         overflow: auto;
+         max-height: calc(100vh - 250px);
+         min-height: 320px;
+         overscroll-behavior: contain;
+         scrollbar-color: var(--color-ink) var(--color-cream);
+         scrollbar-width: thin
+      }
+
+      .table-card::-webkit-scrollbar {
+         width: 12px;
+         height: 12px
+      }
+
+      .table-card::-webkit-scrollbar-track {
+         background: var(--color-cream)
+      }
+
+      .table-card::-webkit-scrollbar-thumb {
+         background: var(--color-ink);
+         border-radius: 999px;
+         border: 3px solid var(--color-cream)
+      }
+
+      .table-card::-webkit-scrollbar-thumb:hover {
+         background: var(--color-accent)
+      }
+
+      table {
+         border-collapse: separate;
+         border-spacing: 0;
+         width: 100%;
+         min-width: 1180px
+      }
+
+      thead th {
+         position: sticky;
+         top: 0;
+         z-index: 1;
+         background: var(--color-ink);
+         color: var(--color-cream);
+         font: 700 12px 'Montserrat', sans-serif;
+         text-transform: uppercase;
+         letter-spacing: .04em;
+         text-align: left;
+         padding: 12px 14px;
+         white-space: nowrap
+      }
+
+      thead th:first-child {
+         border-top-left-radius: 18px
+      }
+
+      th[data-sort] {
+         cursor: pointer;
+         user-select: none
+      }
+
+      th[data-sort]:hover {
+         color: var(--color-accent)
+      }
+
+      th[data-active] {
+         color: var(--color-accent)
+      }
+
+      th .arr {
+         display: inline-block;
+         width: 1em;
+         margin-left: 4px;
+         opacity: .3
+      }
+
+      th[data-active] .arr {
+         opacity: 1
+      }
+
+      tbody td {
+         padding: 11px 14px;
+         border-top: 1px solid rgba(27, 27, 27, .14);
+         vertical-align: top
+      }
+
+      tbody tr:nth-child(even) {
+         background: var(--color-cream)
+      }
+
+      tbody tr:hover {
+         background: rgba(255, 106, 26, .12)
+      }
+
+      td.num,
+      th.num {
+         text-align: right;
+         white-space: nowrap
+      }
+
+      td.name {
+         font-weight: 600
+      }
+
+      td.sum {
+         font-weight: 700;
+         color: var(--color-accent)
+      }
+
+      .carrier {
+         display: inline-block;
+         padding: 3px 10px;
+         border-radius: 999px;
+         border: 1.5px solid var(--color-ink);
+         font-size: 12px;
+         font-weight: 600;
+         white-space: nowrap
+      }
+
+      tfoot td {
+         position: sticky;
+         bottom: 0;
+         z-index: 1;
+         background: var(--color-ink);
+         color: var(--color-cream);
+         font-weight: 600;
+         padding: 12px 14px;
+         white-space: normal
+      }
+
+      tfoot b {
+         color: var(--color-white);
+         font-weight: 800
+      }
+
+      .spin {
+         display: inline-block;
+         width: 18px;
+         height: 18px;
+         border: 3px solid rgba(27, 27, 27, .2);
+         border-top-color: var(--color-accent);
+         border-radius: 50%;
+         animation: r 1s linear infinite;
+         vertical-align: -4px;
+         margin-right: 8px
+      }
+
+      @keyframes r {
+         to {
+            transform: rotate(360deg)
+         }
+      }
+   </style>
+</head>
+
+<body>
+   <div class="wrap">
+      <h1>Замовлення клієнтів</h1>
+      <p class="sub">Стара база даних: my-magazin-81c96 · колекція «orders» · натисніть на заголовок колонки, щоб відсортувати (клік — за спаданням, ще один — за зростанням)</p>
+
+      <div class="toolbar">
+         <input type="search" id="search" placeholder="Пошук: ім'я або телефон…" autocomplete="off">
+         <label><input type="checkbox" id="group"> Групувати за клієнтами</label>
+         <button type="button" id="csv">Експорт CSV</button>
+      </div>
+
+      <div class="stats" id="stats" hidden></div>
+      <div class="status" id="status"><span class="spin"></span>Завантажуємо замовлення з бази даних…</div>
+
+      <div class="table-card">
+         <table>
+            <thead>
+               <tr>
+                  <th id="th-date" data-sort="date" title="Сортувати за датою">Дата та час замовлення<span class="arr" aria-hidden="true"></span></th>
+                  <th data-sort="name" title="Сортувати за ПІБ">ПІБ клієнта<span class="arr" aria-hidden="true"></span></th>
+                  <th>Спосіб доставки</th>
+                  <th class="num" data-sort="cnt" title="Сортувати за к-стю замовлень">К-сть замовлень (загалом)<span class="arr" aria-hidden="true"></span></th>
+                  <th class="num" data-sort="sum" title="Сортувати за сумою">Сума замовлень (загалом)<span class="arr" aria-hidden="true"></span></th>
+                  <th class="num" data-sort="packs" title="Сортувати за к-стю пачок">К-сть пачок (загалом)<span class="arr" aria-hidden="true"></span></th>
+                  <th>Номер телефону</th>
+               </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+            <tfoot>
+               <tr>
+                  <td id="ft-summary" colspan="7">—</td>
+               </tr>
+            </tfoot>
+         </table>
+      </div>
+   </div>
+
+   <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+    import { getFirestore, collection, getDocs } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+    const OLD_CONFIG = {
+      apiKey: 'AIzaSyDyQvItRyL4IKl9NmEItswwPOEiKAbWkMw',
+      authDomain: 'my-magazin-81c96.firebaseapp.com',
+      projectId: 'my-magazin-81c96',
+      storageBucket: 'my-magazin-81c96.firebasestorage.app',
+      messagingSenderId: '129061757346',
+      appId: '1:129061757346:web:3e7bc5838cc5f7bda992fb'
+    };
+
+    const $ = s => document.querySelector(s);
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const money = n => Math.round(Number(n) * 100) / 100;
+
+    function fmtDate(v) {
+      let d = null;
+      if (v && typeof v === 'object' && typeof v.seconds === 'number') d = new Date(v.seconds * 1000);
+      else if (v instanceof Date) d = v;
+      else if (typeof v === 'number') d = new Date(v < 1e12 ? v * 1000 : v);
+      else if (typeof v === 'string') { const p = new Date(v); if (!isNaN(p)) d = p; }
+      if (!d || isNaN(d)) return '—';
+      const pad = n => String(n).padStart(2, '0');
+      return pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear()
+        + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+    function ts(v) {
+      if (v && typeof v === 'object' && typeof v.seconds === 'number') return v.seconds * 1000;
+      if (v instanceof Date) return v.getTime();
+      const n = typeof v === 'number' ? v : Date.parse(v);
+      return isNaN(n) ? 0 : (n < 1e12 ? n * 1000 : n);
+    }
+    const phoneDigits = v => {
+      let d = String(v || '').replace(/\D/g, '');
+      if (d.startsWith('380')) d = d.slice(3);
+      if (d.length === 10 && d.startsWith('0')) d = d.slice(1);
+      return d;
+    };
+    const fmtPhone = v => {
+      const d = phoneDigits(v);
+      return d.length === 9 ? '+380 ' + d.slice(0, 2) + ' ' + d.slice(2, 5) + ' ' + d.slice(5, 7) + ' ' + d.slice(7, 9) : String(v || '—');
+    };
+    /* Доступ до полів стара база (customer.*, delivery.*, createdAt) / нова база (плоскі поля) */
+    const oName = o => (o.customer && o.customer.fullName) || o.name || '';
+    const oPhone = o => (o.customer && o.customer.phone) || o.phone || '';
+    const oCarrier = o => (o.delivery && o.delivery.method) || o.carrier || '';
+    const oDateVal = o => o.createdAt || o.date;
+    /* Кількість пачок у замовленні = сума кількостей усіх позицій */
+    const itemQty = i => Number(i && (i.quantity !== undefined ? i.quantity : i.qty)) || 0;
+    const orderPacks = o => (Array.isArray(o.items) ? o.items : []).reduce((s, i) => s + itemQty(i), 0);
+    const orderSum = o => {
+      const st = o.summary && Number(o.summary.total);
+      if (isFinite(st) && st > 0) return st;
+      const ta = Number(o.totalAmount);
+      if (isFinite(ta) && ta > 0) return ta;
+      return (Array.isArray(o.items) ? o.items : []).reduce((s, i) => {
+        const sub = Number(i && i.subtotal);
+        if (isFinite(sub) && sub > 0) return s + sub;
+        return s + itemQty(i) * (Number(i && i.price) || 0);
+      }, 0);
+    };
+
+    let orders = [];
+    /* Групування за клієнтом: ключ — нормалізований телефон, fallback — ім'я */
+    const keyOf = o => {
+      const p = phoneDigits(oPhone(o));
+      return p.length >= 9 ? 'p' + p : 'n' + String(oName(o)).trim().toLowerCase();
+    };
+    const customers = new Map();
+
+    function build() {
+      customers.clear();
+      for (const o of orders) {
+        const k = keyOf(o);
+        let c = customers.get(k);
+        if (!c) {
+          c = { key: k, name: oName(o), phone: oPhone(o), count: 0, sum: 0, packs: 0, last: 0, lastCarrier: '' };
+          customers.set(k, c);
+        }
+        c.count++;
+        c.sum += orderSum(o);
+        c.packs += orderPacks(o);
+        const t = ts(oDateVal(o));
+        if (t >= c.last) { c.last = t; c.lastCarrier = oCarrier(o); }
+        if (!c.name && oName(o)) c.name = oName(o);
+        if (!c.phone && oPhone(o)) c.phone = oPhone(o);
+      }
+    }
+
+    /* ---------- Сортування колонок ---------- */
+    let sort = { key: 'date', dir: 'desc' };
+    const sortableHeads = [...document.querySelectorAll('th[data-sort]')];
+    sortableHeads.forEach(th => th.addEventListener('click', () => {
+      const key = th.dataset.sort;
+      if (sort.key === key) sort.dir = sort.dir === 'desc' ? 'asc' : 'desc';
+      else sort = { key, dir: key === 'name' ? 'asc' : 'desc' };
+      render();
+    }));
+    function updateSortIndicators() {
+      sortableHeads.forEach(th => {
+        const active = th.dataset.sort === sort.key;
+        if (active) th.setAttribute('data-active', ''); else th.removeAttribute('data-active');
+        th.setAttribute('aria-sort', active ? (sort.dir === 'desc' ? 'descending' : 'ascending') : 'none');
+        const arr = th.querySelector('.arr');
+        if (arr) arr.textContent = active ? (sort.dir === 'desc' ? '↓' : '↑') : '↕';
+      });
+    }
+
+    function filtered() {
+      const q = $('#search').value.trim().toLowerCase();
+      const grouped = $('#group').checked;
+      let rows;
+      if (grouped) {
+        rows = [...customers.values()].map(c => ({
+          date: c.last, name: c.name, carrier: c.lastCarrier,
+          phone: c.phone, ref: c,
+          cnt: c.count, sum: c.sum, packs: c.packs
+        }));
+        $('#th-date').textContent = 'Останнє замовлення';
+      } else {
+        rows = orders.map(o => {
+          const c = customers.get(keyOf(o)) || {};
+          return {
+            date: ts(oDateVal(o)), name: oName(o), carrier: oCarrier(o), phone: oPhone(o), ref: o,
+            cnt: c.count || 1, sum: c.sum || orderSum(o), packs: c.packs || orderPacks(o)
+          };
+        });
+        $('#th-date').textContent = 'Дата та час замовлення';
+      }
+      if (q) rows = rows.filter(r =>
+        String(r.name || '').toLowerCase().includes(q) || String(r.phone || '').includes(q));
+      const dir = sort.dir === 'asc' ? 1 : -1;
+      rows.sort((a, b) => {
+        if (sort.key === 'date') return dir * (a.date - b.date);
+        if (sort.key === 'name') return dir * String(a.name || '').localeCompare(String(b.name || ''), 'uk');
+        return dir * ((a[sort.key] || 0) - (b[sort.key] || 0));
+      });
+      return rows;
+    }
+
+    function render() {
+      const grouped = $('#group').checked;
+      const rows = filtered();
+      updateSortIndicators();
+      $('#tbody').innerHTML = rows.map(r => {
+        const c = grouped ? r.ref : customers.get(keyOf(r.ref)) || {};
+        return '<tr>'
+          + '<td>' + esc(fmtDate(grouped ? r.date : oDateVal(r.ref))) + '</td>'
+          + '<td class="name">' + esc(r.name || '—') + '</td>'
+          + '<td><span class="carrier">' + esc(r.carrier || '—') + '</span></td>'
+          + '<td class="num">' + (c.count || 1) + '</td>'
+          + '<td class="num sum">' + money(c.sum || orderSum(r.ref)).toLocaleString('uk-UA') + ' грн</td>'
+          + '<td class="num">' + (c.packs || orderPacks(r.ref)) + '</td>'
+          + '<td>' + esc(fmtPhone(r.phone)) + '</td>'
+          + '</tr>';
+      }).join('') || '<tr><td colspan="7">Нічого не знайдено</td></tr>';
+
+      const sumAll = rows.reduce((s, r) => s + (grouped ? r.ref.sum : orderSum(r.ref)), 0);
+      const packsAll = rows.reduce((s, r) => s + (grouped ? r.ref.packs : orderPacks(r.ref)), 0);
+      const ordersShown = grouped ? rows.reduce((s, r) => s + r.ref.count, 0) : rows.length;
+      $('#ft-summary').innerHTML = 'Клієнтів: <b>' + customers.size + '</b>'
+        + ' &nbsp;·&nbsp; Замовлень: <b>' + ordersShown + '</b>'
+        + ' &nbsp;·&nbsp; Сума: <b>' + money(sumAll).toLocaleString('uk-UA') + ' грн</b>'
+        + ' &nbsp;·&nbsp; Пачок: <b>' + packsAll + '</b>'
+        + ' &nbsp;·&nbsp; Показано рядків: <b>' + rows.length + '</b>';
+      const st = $('#stats');
+      st.hidden = false;
+      st.innerHTML = '<span>Замовлень у базі: <b>' + orders.length + '</b></span>'
+        + '<span>Унікальних клієнтів: <b>' + customers.size + '</b></span>';
+    }
+
+    function exportCsv() {
+      const grouped = $('#group').checked;
+      const rows = filtered();
+      const head = ['Дата та час замовлення', 'ПІБ клієнта', 'Спосіб доставки', 'К-сть замовлень загальна', 'Сума замовлень загальна', 'К-сть пачок загальна', 'Номер телефону'];
+      const lines = rows.map(r => {
+        const c = grouped ? r.ref : customers.get(keyOf(r.ref)) || {};
+        return [grouped ? fmtDate(r.date) : fmtDate(r.ref.date), r.name || '', r.carrier || '',
+          c.count || 1, money(c.sum || orderSum(r.ref)), c.packs || orderPacks(r.ref), fmtPhone(r.phone)]
+          .map(v => '"' + String(v).replace(/"/g, '""') + '"').join(';');
+      });
+      const blob = new Blob(['\ufeff' + head.join(';') + '\n' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'orders-' + new Date().toISOString().slice(0, 10) + '.csv';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    $('#search').addEventListener('input', render);
+    $('#group').addEventListener('change', render);
+    $('#csv').addEventListener('click', exportCsv);
+
+    try {
+      const app = initializeApp(OLD_CONFIG, 'old');
+      const db = getFirestore(app);
+      /* Правила старої бази пускають до orders лише авторизованих — входимо анонімно */
+      try { await signInAnonymously(getAuth(app)); } catch (e) { console.warn('Анонімний вхід не вдався', e); }
+      const snap = await getDocs(collection(db, 'orders'));
+      orders = snap.docs.map(d => d.data());
+      build();
+      $('#status').hidden = true;
+      render();
+    } catch (e) {
+      console.error(e);
+      const st = $('#status');
+      st.classList.add('is-err');
+      st.innerHTML = 'Не вдалося завантажити замовлення з бази даних: ' + esc(e && e.message || e)
+        + '. Перевірте правила безпеки Firestore для проєкту my-magazin-81c96 (потрібен дозвіл read для колекції orders).';
+    }
+   </script>
+</body>
+
+</html>

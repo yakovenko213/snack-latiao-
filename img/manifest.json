@@ -1,0 +1,200 @@
+{
+  "ycqEgTZQZ4FdIlyImNWK": {
+    "400": {
+      "file": "img/products/latiao-sokovyti-smuzhky-we-long-400.webp",
+      "width": 400,
+      "height": 400,
+      "bytes": 10124,
+      "quality": 82
+    },
+    "1200": {
+      "file": "img/products/latiao-sokovyti-smuzhky-we-long-1200.webp",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 37276,
+      "quality": 82
+    },
+    "name": "Латяо соковиті смужки We Long",
+    "slug": "latiao-sokovyti-smuzhky-we-long"
+  },
+  "UDvPvzX3XUqDRgvdj4IW": {
+    "400": {
+      "file": "img/products/nehostre-latiao-solomka-zi-smakom-shashlyku-400.webp",
+      "width": 400,
+      "height": 400,
+      "bytes": 16200,
+      "quality": 82
+    },
+    "1200": {
+      "file": "img/products/nehostre-latiao-solomka-zi-smakom-shashlyku-1200.webp",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 61226,
+      "quality": 82
+    },
+    "name": "Негостре латяо соломка зі смаком шашлику",
+    "slug": "nehostre-latiao-solomka-zi-smakom-shashlyku"
+  },
+  "K4YU8FtUPN8Ki16vtQKY": {
+    "400": {
+      "file": "img/products/sokovyta-latiao-strichka-400.webp",
+      "width": 400,
+      "height": 400,
+      "bytes": 16208,
+      "quality": 82
+    },
+    "1200": {
+      "file": "img/products/sokovyta-latiao-strichka-1200.webp",
+      "width": 1200,
+      "height": 1200,
+      "bytes": 90146,
+      "quality": 82
+    },
+    "name": "Соковита латяо стрічка",
+    "slug": "sokovyta-latiao-strichka"
+  },
+  "fcTVVLhs1J1zCg2FjtA5": {
+    "400": {
+      "file": "img/products/sokovyte-latiao-u-vyhliadi-krevetok-2-400.webp",
+      "width": 400,
+      "height": 400,
+      "bytes": 14410,
+      "quality": 82
+    },
+    "1200": {
+      "file": "img/products/sokovyte-latiao-u-vyhliadi-krevetok-2-1200.webp",
+      "width": 1200,
+      "height": 1200,
+      "bytes": 76104,
+      "quality": 82
+    },
+    "name": "Соковите латяо у вигляді креветок",
+    "slug": "sokovyte-latiao-u-vyhliadi-krevetok-2"
+  },
+  "eg3N99KdNAyK9Zw3UgqM": {
+    "400": {
+      "file": "img/products/sokovyte-latiao-u-vyhliadi-krevetok-400.webp",
+      "width": 400,
+      "height": 400,
+      "bytes": 22296,
+      "quality": 82
+    },
+    "1200": {
+      "file": "img/products/sokovyte-latiao-u-vyhliadi-krevetok-1200.webp",
+      "width": 1200,
+      "height": 1200,
+      "bytes": 120736,
+      "quality": 82
+    },
+    "name": "Соковите латяо у вигляді креветок",
+    "slug": "sokovyte-latiao-u-vyhliadi-krevetok"
+  },
+  "kQ2EuauGilwI7t3pQGkj": {
+    "400": {
+      "file": "img/products/sokovyte-latiao-u-vyhliadi-rybok-400.webp",
+      "width": 400,
+      "height": 400,
+      "bytes": 18388,
+      "quality": 82
+    },
+    "1200": {
+      "file": "img/products/sokovyte-latiao-u-vyhliadi-rybok-1200.webp",
+      "width": 1200,
+      "height": 1200,
+      "bytes": 110518,
+      "quality": 82
+    },
+    "name": "Соковите латяо у вигляді рибок",
+    "slug": "sokovyte-latiao-u-vyhliadi-rybok"
+  },
+  "I5LggGbRalgpYtBrtIjA": {
+    "400": {
+      "file": "img/products/sokovyte-latiao-zi-smakom-miasa-400.webp",
+      "width": 400,
+      "height": 400,
+      "bytes": 19140,
+      "quality": 82
+    },
+    "1200": {
+      "file": "img/products/sokovyte-latiao-zi-smakom-miasa-1200.webp",
+      "width": 1200,
+      "height": 1200,
+      "bytes": 97170,
+      "quality": 82
+    },
+    "name": "Соковите латяо зі смаком м'яса",
+    "slug": "sokovyte-latiao-zi-smakom-miasa"
+  },
+  "vYcr35bkNiBzrAWbd4Vw": {
+    "400": {
+      "file": "img/products/sokovyti-latiao-lystochky-400.webp",
+      "width": 400,
+      "height": 400,
+      "bytes": 18454,
+      "quality": 82
+    },
+    "1200": {
+      "file": "img/products/sokovyti-latiao-lystochky-1200.webp",
+      "width": 1200,
+      "height": 1200,
+      "bytes": 107970,
+      "quality": 82
+    },
+    "name": "Соковиті латяо листочки",
+    "slug": "sokovyti-latiao-lystochky"
+  },
+  "sfu6KxppfIrFEfvk7Kym": {
+    "400": {
+      "file": "img/products/sokovyti-palychky-latiao-dytiachi-400.webp",
+      "width": 400,
+      "height": 400,
+      "bytes": 17914,
+      "quality": 82
+    },
+    "1200": {
+      "file": "img/products/sokovyti-palychky-latiao-dytiachi-1200.webp",
+      "width": 1200,
+      "height": 1200,
+      "bytes": 94982,
+      "quality": 82
+    },
+    "name": "Соковиті палички латяо (дитячі)",
+    "slug": "sokovyti-palychky-latiao-dytiachi"
+  },
+  "m5BM9rDlTzRlfMxby8xm": {
+    "400": {
+      "file": "img/products/susheni-krabyky-v-pantsyri-400.webp",
+      "width": 400,
+      "height": 400,
+      "bytes": 24750,
+      "quality": 82
+    },
+    "1200": {
+      "file": "img/products/susheni-krabyky-v-pantsyri-1200.webp",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 95066,
+      "quality": 82
+    },
+    "name": "Сушені крабики в панцирі",
+    "slug": "susheni-krabyky-v-pantsyri"
+  },
+  "banner": {
+    "400": {
+      "file": "img/products/banner-400.webp",
+      "width": 400,
+      "height": 319,
+      "bytes": 19514,
+      "quality": 82
+    },
+    "1200": {
+      "file": "img/products/banner-1200.webp",
+      "width": 1200,
+      "height": 958,
+      "bytes": 93846,
+      "quality": 82
+    },
+    "name": "banner",
+    "slug": "banner"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "I5LggGbRalgpYtBrtIjA": {
+    "slug": "sokovyte-latiao-zi-smakom-miasa",
+    "file": "sokovyte-latiao-zi-smakom-miasa.png",
+    "name": "Соковите латяо зі смаком м'яса",
+    "source": "storage"
+  },
+  "K4YU8FtUPN8Ki16vtQKY": {
+    "slug": "sokovyta-latiao-strichka",
+    "file": "sokovyta-latiao-strichka.png",
+    "name": "Соковита латяо стрічка",
+    "source": "storage"
+  },
+  "UDvPvzX3XUqDRgvdj4IW": {
+    "slug": "nehostre-latiao-solomka-zi-smakom-shashlyku",
+    "file": "nehostre-latiao-solomka-zi-smakom-shashlyku.jpg",
+    "name": "Негостре латяо соломка зі смаком шашлику",
+    "source": "firestore-base64"
+  },
+  "eg3N99KdNAyK9Zw3UgqM": {
+    "slug": "sokovyte-latiao-u-vyhliadi-krevetok",
+    "file": "sokovyte-latiao-u-vyhliadi-krevetok.png",
+    "name": "Соковите латяо у вигляді креветок",
+    "source": "storage"
+  },
+  "fcTVVLhs1J1zCg2FjtA5": {
+    "slug": "sokovyte-latiao-u-vyhliadi-krevetok-2",
+    "file": "sokovyte-latiao-u-vyhliadi-krevetok-2.png",
+    "name": "Соковите латяо у вигляді креветок",
+    "source": "storage"
+  },
+  "kQ2EuauGilwI7t3pQGkj": {
+    "slug": "sokovyte-latiao-u-vyhliadi-rybok",
+    "file": "sokovyte-latiao-u-vyhliadi-rybok.png",
+    "name": "Соковите латяо у вигляді рибок",
+    "source": "storage"
+  },
+  "m5BM9rDlTzRlfMxby8xm": {
+    "slug": "susheni-krabyky-v-pantsyri",
+    "file": "susheni-krabyky-v-pantsyri.jpg",
+    "name": "Сушені крабики в панцирі",
+    "source": "firestore-base64"
+  },
+  "sfu6KxppfIrFEfvk7Kym": {
+    "slug": "sokovyti-palychky-latiao-dytiachi",
+    "file": "sokovyti-palychky-latiao-dytiachi.png",
+    "name": "Соковиті палички латяо (дитячі)",
+    "source": "storage"
+  },
+  "vYcr35bkNiBzrAWbd4Vw": {
+    "slug": "sokovyti-latiao-lystochky",
+    "file": "sokovyti-latiao-lystochky.png",
+    "name": "Соковиті латяо листочки",
+    "source": "storage"
+  },
+  "ycqEgTZQZ4FdIlyImNWK": {
+    "slug": "latiao-sokovyti-smuzhky-we-long",
+    "file": "latiao-sokovyti-smuzhky-we-long.jpg",
+    "name": "Латяо соковиті смужки We Long",
+    "source": "firestore-base64"
+  }
+}

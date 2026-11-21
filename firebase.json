@@ -1,0 +1,50 @@
+{
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "hosting": {
+    "site": "snack-latiao",
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "firestore.rules",
+      "package.json",
+      "package-lock.json",
+      "serve.json",
+      "design.md",
+      "migrate.js",
+      "check-db.js",
+      "inspect-orders.js",
+      "inspect-main.js",
+      "fix-categories.js",
+      "fix-outstock.js",
+      "test-db.js",
+      "test-mapping.js",
+      "test-old-orders.js",
+      "audit-images.js",
+      "fetch-originals.mjs",
+      "optimize-images.mjs",
+      "update-images-db.mjs",
+      "measure-server.cjs",
+      "originals/**",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "cleanUrls": true,
+    "trailingSlash": false,
+    "headers": [
+      {
+        "source": "**/*.@(jpg|jpeg|png|webp|avif|gif|svg)",
+        "headers": [
+          { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        ]
+      },
+      {
+        "source": "**/*.html",
+        "headers": [
+          { "key": "Cache-Control", "value": "public, max-age=600, must-revalidate" }
+        ]
+      }
+    ]
+  }
+}
