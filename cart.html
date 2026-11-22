@@ -100,7 +100,7 @@
       align-items: center;
       gap: 8px;
       text-decoration: none;
-      color: inherit;
+      color: var(--color-accent);
       font-family: var(--font-head);
       font-weight: 800;
       font-size: 1.05rem;
@@ -298,9 +298,9 @@
       display: none;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       text-align: center;
-      padding: 48px 20px;
+      padding: 46px 24px 42px;
       border: 3px dashed var(--color-ink);
       border-radius: var(--radius-card);
       background: var(--color-cream)
@@ -310,30 +310,53 @@
       display: flex
     }
 
-    .empty__emoji {
-      width: 72px;
-      height: 72px;
+    .empty__ic {
+      width: 84px;
+      height: 84px;
       border-radius: 50%;
       background: var(--color-white);
       border: 3px solid var(--color-ink);
+      box-shadow: 0 6px 0 rgba(27, 27, 27, .14);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 2rem
+      color: var(--color-ink);
+      margin-bottom: 6px
+    }
+
+    .empty__ic svg {
+      width: 40px;
+      height: 40px
+    }
+
+    .empty__ic .acc {
+      fill: var(--color-accent)
     }
 
     .empty h3 {
-      font-size: 1.15rem
+      font-size: 1.25rem;
+      letter-spacing: -.01em
     }
 
     .empty p {
       margin: 0;
-      font-size: .9rem;
-      opacity: .75
+      font-size: .92rem;
+      opacity: .75;
+      max-width: 32ch
     }
 
     .empty .back {
-      margin-top: 6px
+      margin-top: 12px;
+      background: var(--color-ink);
+      color: var(--color-cream);
+      padding: 11px 22px;
+      box-shadow: 0 3px 0 rgba(27, 27, 27, .25)
+    }
+
+    .empty .back:hover {
+      background: var(--color-accent);
+      border-color: var(--color-accent);
+      color: var(--color-white)
     }
 
     /* Форма контактів */
@@ -555,12 +578,28 @@
       }
     }
   </style>
+<!-- BEGIN PLERDY CODE -->
+<script data-plerdy_code='1'>
+(function(w,d){
+  if(w.__plerdyCode)return;
+  w.__plerdyCode=1;
+  w._protocol=w.location.protocol=="https:"?"https://":"http://";
+  w._site_hash_code="b6d36bd232229ac90ad2cf21c2632546";
+  w._suid=83557;
+  var s=d.createElement("script");
+  s.async=true;
+  s.referrerPolicy="strict-origin-when-cross-origin";
+  s.src="https://a.plerdy.com/public/js/click/main.js?v="+Math.random();
+  d.head.appendChild(s);
+})(window,document);
+</script>
+<!-- END PLERDY CODE -->
 </head>
 
 <body>
   <div class="container">
     <header class="chead">
-      <a class="logo" href="index.html"><span class="logo__dot"></span>Гостро</a>
+      <a class="logo" href="index.html"><span class="logo__dot"></span>Latiao Snack</a>
       <a class="back" href="index.html">← До магазину</a>
     </header>
 
@@ -569,7 +608,13 @@
       <p class="page-sub">Без вибору доставки та оплати — ми зв’яжемося з вами в Telegram для узгодження деталей.</p>
 
       <div class="empty" id="empty">
-        <div class="empty__emoji">🛒</div>
+        <div class="empty__ic" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 7h5.2l5.3 21.6a3 3 0 0 0 2.9 2.4h16a3 3 0 0 0 2.9-2.3L41 15H12.4" />
+            <circle class="acc" cx="19.5" cy="39" r="3.4" stroke="none" />
+            <circle class="acc" cx="33.5" cy="39" r="3.4" stroke="none" />
+          </svg>
+        </div>
         <h3>Кошик порожній</h3>
         <p>Додайте товарів, щоб оформити замовлення.</p>
         <a class="back" href="catalog.html">Перейти до каталогу</a>
@@ -628,6 +673,8 @@
 
   <script src="cart.js"></script>
   <script src="cart-simple.js"></script>
+<iframe src="/track.html?beacon=1" hidden style="display:none" title=""></iframe>
+<script>addEventListener('load',()=>{const f=document.querySelector('iframe[src*="track.html"]');const send=()=>f&&f.contentWindow&&f.contentWindow.postMessage({t:'page',p:location.pathname+location.search},'*');send();addEventListener('popstate',send);});</script>
 </body>
 
 </html>

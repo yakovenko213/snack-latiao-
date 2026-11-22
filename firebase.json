@@ -1,6 +1,14 @@
 {
+  "database": {
+    "rules": "database.rules.json"
+  },
   "firestore": {
     "rules": "firestore.rules"
+  },
+  "emulators": {
+    "database": {
+      "port": 9001
+    }
   },
   "hosting": {
     "site": "snack-latiao",

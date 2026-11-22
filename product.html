@@ -44,6 +44,22 @@
       display: none !important
     }
   </style>
+<!-- BEGIN PLERDY CODE -->
+<script data-plerdy_code='1'>
+(function(w,d){
+  if(w.__plerdyCode)return;
+  w.__plerdyCode=1;
+  w._protocol=w.location.protocol=="https:"?"https://":"http://";
+  w._site_hash_code="b6d36bd232229ac90ad2cf21c2632546";
+  w._suid=83557;
+  var s=d.createElement("script");
+  s.async=true;
+  s.referrerPolicy="strict-origin-when-cross-origin";
+  s.src="https://a.plerdy.com/public/js/click/main.js?v="+Math.random();
+  d.head.appendChild(s);
+})(window,document);
+</script>
+<!-- END PLERDY CODE -->
 </head>
 
 <body>
@@ -1259,6 +1275,7 @@
       font-size: 1.25rem;
       letter-spacing: -0.02em;
       text-decoration: none;
+      color: var(--color-accent);
       min-height: var(--tap-min)
     }
 
@@ -1269,7 +1286,7 @@
       width: 32px;
       height: 32px;
       border-radius: var(--radius-circle);
-      background: var(--color-ink);
+      background: var(--color-accent);
       color: var(--color-cream);
       font-size: 1rem
     }
@@ -2493,8 +2510,8 @@
     <div class="header__in"><button class="iconbtn" type="button" data-menu-open aria-label="Відкрити меню"
         aria-expanded="false" aria-controls="drawer"><svg class="icon " aria-hidden="true" focusable="false">
           <use href="#i-menu" />
-        </svg></button><a class="logo" href="index.html" aria-label="Гостро — на головну"><span class="logo__mark"
-          aria-hidden="true">Г</span>Гостро</a><a class="iconbtn" href="cart.html" aria-label="Кошик, товарів: 3"><svg
+        </svg></button><a class="logo" href="index.html" aria-label="Latiao Snack — на головну"><span class="logo__mark"
+          aria-hidden="true">L</span>Latiao Snack</a><a class="iconbtn" href="cart.html" aria-label="Кошик, товарів: 3"><svg
           class="icon " aria-hidden="true" focusable="false">
           <use href="#i-cart" />
         </svg><span class="count" data-count aria-hidden="true">3</span></a></div>
@@ -2502,8 +2519,8 @@
   <div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Меню">
     <div class="drawer__scrim" data-menu-close></div>
     <nav class="drawer__panel" aria-label="Головне меню">
-      <div class="drawer__top"><a class="logo" href="index.html" aria-label="Гостро — на головну"><span
-            class="logo__mark" aria-hidden="true">Г</span>Гостро</a><button class="iconbtn iconbtn--ink" type="button"
+      <div class="drawer__top"><a class="logo" href="index.html" aria-label="Latiao Snack — на головну"><span
+            class="logo__mark" aria-hidden="true">L</span>Latiao Snack</a><button class="iconbtn iconbtn--ink" type="button"
           data-menu-close aria-label="Закрити меню"><svg class="icon " aria-hidden="true" focusable="false">
             <use href="#i-close" />
           </svg></button></div>
@@ -2769,8 +2786,8 @@
   </main>
   <footer class="footer">
     <div class="footer__grid">
-      <div class="footer__brand"><a class="logo" href="index.html" aria-label="Гостро — на головну"><span
-            class="logo__mark" aria-hidden="true">Г</span>Гостро</a>
+      <div class="footer__brand"><a class="logo" href="index.html" aria-label="Latiao Snack — на головну"><span
+            class="logo__mark" aria-hidden="true">L</span>Latiao Snack</a>
         <p>Гострі снеки з Китаю: локшина, чипси, соуси та м'ясні снеки. Свіжі партії щотижня.</p>
         <div class="social social--sm"><a href="#" aria-label="Instagram"><span class="ico"><svg class="icon "
                 aria-hidden="true" focusable="false">
@@ -3335,6 +3352,8 @@
     type="module">import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'; import { getFirestore, collection, getDocs } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js'; const a = initializeApp({ apiKey: 'AIzaSyCJ71TSX4VcvB_-mSy7V7Cp8H83YvsNdlQ', authDomain: 'latiao-snack.firebaseapp.com', projectId: 'latiao-snack', storageBucket: 'latiao-snack.firebasestorage.app', messagingSenderId: '6960322548', appId: '1:6960322548:web:cd6b9e51e3fd4f14e00ba1' }); try { const s = await getDocs(collection(getFirestore(a), 'categories')); const vis = s.docs.filter(d => { const x = d.data(); return x.hidden !== true && String(x.hidden) !== 'true' }); if (vis.length) document.querySelectorAll('.submenu').forEach(m => m.innerHTML = vis.map(d => { const x = d.data(); return `<li><a href="catalog.html?category=${encodeURIComponent(x.slug || d.id)}">${String(x.name || x.title || d.id).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</a></li>` }).join('')) } catch (e) { console.warn('Categories unavailable', e) }</script>
   <script src="shipbar.js" defer></script>
   <script src="cart.js" defer></script>
+<iframe src="/track.html?beacon=1" hidden style="display:none" title=""></iframe>
+<script>addEventListener('load',()=>{const f=document.querySelector('iframe[src*="track.html"]');const send=()=>f&&f.contentWindow&&f.contentWindow.postMessage({t:'page',p:location.pathname+location.search},'*');send();addEventListener('popstate',send);});</script>
 </body>
 
 </html>

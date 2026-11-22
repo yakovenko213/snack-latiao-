@@ -25,8 +25,8 @@ p{margin:0}a{color:inherit}
 section{padding-block:24px}
 
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;height:64px}
-.logo{display:inline-flex;align-items:center;gap:8px;font:800 1.25rem var(--head);letter-spacing:-.02em;text-decoration:none}
-.logo i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--cream);font:800 1rem var(--head);font-style:normal}
+.logo{display:inline-flex;align-items:center;gap:8px;font:800 1.25rem var(--head);letter-spacing:-.02em;text-decoration:none;color:var(--accent)}
+.logo i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--accent);color:var(--cream);font:800 1rem var(--head);font-style:normal}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:14px 28px;border-radius:999px;
 background:var(--ink);color:var(--cream);font:800 1rem/1 var(--head);text-decoration:none;transition:background .16s ease-out,color .16s ease-out,transform .16s ease-out}
@@ -86,12 +86,28 @@ background:var(--cream);transition:transform .16s ease-out}
 footer{padding:24px 0 32px;font-size:.875rem}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<!-- BEGIN PLERDY CODE -->
+<script data-plerdy_code='1'>
+(function(w,d){
+  if(w.__plerdyCode)return;
+  w.__plerdyCode=1;
+  w._protocol=w.location.protocol=="https:"?"https://":"http://";
+  w._site_hash_code="b6d36bd232229ac90ad2cf21c2632546";
+  w._suid=83557;
+  var s=d.createElement("script");
+  s.async=true;
+  s.referrerPolicy="strict-origin-when-cross-origin";
+  s.src="https://a.plerdy.com/public/js/click/main.js?v="+Math.random();
+  d.head.appendChild(s);
+})(window,document);
+</script>
+<!-- END PLERDY CODE -->
 </head>
 <body>
 <div class="wrap">
 
 <header class="top">
-  <a class="logo" href="index.html" aria-label="Гостро"><i aria-hidden="true">Г</i>Гостро</a>
+  <a class="logo" href="index.html" aria-label="Latiao Snack"><i aria-hidden="true">L</i>Latiao Snack</a>
   <a class="btn btn--sm" href="cart.html">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.5l2 11h10.5l2-8H6.5"/><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/></svg>
     Кошик
@@ -155,6 +171,7 @@ footer{padding:24px 0 32px;font-size:.875rem}
 </div>
 
 <script src="shipbar.js" defer></script>
+<script src="cart.js" defer></script>
 <script type="module">
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import{getFirestore,collection,getDocs}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -199,5 +216,7 @@ try{
   render(fallback);
 }
 </script>
+<iframe src="/track.html?beacon=1" hidden style="display:none" title=""></iframe>
+<script>addEventListener('load',()=>{const f=document.querySelector('iframe[src*="track.html"]');const send=()=>f&&f.contentWindow&&f.contentWindow.postMessage({t:'page',p:location.pathname+location.search},'*');send();addEventListener('popstate',send);});</script>
 </body>
 </html>

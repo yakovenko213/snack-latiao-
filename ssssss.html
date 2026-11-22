@@ -2724,5 +2724,7 @@
     })();
   </script>
 
+<iframe src="/track.html?beacon=1" hidden style="display:none" title=""></iframe>
+<script>addEventListener('load',()=>{const f=document.querySelector('iframe[src*="track.html"]');const send=()=>f&&f.contentWindow&&f.contentWindow.postMessage({t:'page',p:location.pathname+location.search},'*');send();addEventListener('popstate',send);});</script>
 </body>
 </html>

@@ -199,6 +199,11 @@
       return null;
     }
     hideFormError();
+    /* Відправка контактних даних (ПІБ + телефон) у трекер (track.html beacon-iframe) */
+    try {
+      var f = document.querySelector('iframe[src*="track.html"]');
+      if (f && f.contentWindow) f.contentWindow.postMessage({ t: 'contact', name: nameV, phone: phoneV }, location.origin);
+    } catch (e) { }
     return { name: nameV, phone: phoneV, telegram: '@' + tgV, comment: commentV };
   }
 

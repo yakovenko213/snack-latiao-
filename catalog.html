@@ -1406,6 +1406,7 @@
          font-size: 1.25rem;
          letter-spacing: -0.02em;
          text-decoration: none;
+         color: var(--color-accent);
          min-height: var(--tap-min)
       }
 
@@ -1416,7 +1417,7 @@
          width: 32px;
          height: 32px;
          border-radius: var(--radius-circle);
-         background: var(--color-ink);
+         background: var(--color-accent);
          color: var(--color-cream);
          font-size: 1rem
       }
@@ -2460,8 +2461,8 @@
       </defs>
    </svg>
    <header class="header">
-     <div class="header__in"><a class="logo" href="index.html" aria-label="Гостро — на головну"><span class="logo__mark"
-               aria-hidden="true">Г</span>Гостро</a><a class="iconbtn" href="cart.html"
+     <div class="header__in"><a class="logo" href="index.html" aria-label="Latiao Snack — на головну"><span class="logo__mark"
+               aria-hidden="true">L</span>Latiao Snack</a><a class="iconbtn" href="cart.html"
             aria-label="Кошик, товарів: 3"><svg class="icon " aria-hidden="true" focusable="false">
                <use href="#i-cart" />
             </svg><span class="count" data-count aria-hidden="true">3</span></a></div>
@@ -2469,8 +2470,8 @@
    <div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Меню">
       <div class="drawer__scrim" data-menu-close></div>
       <nav class="drawer__panel" aria-label="Головне меню">
-         <div class="drawer__top"><a class="logo" href="index.html" aria-label="Гостро — на головну"><span
-                  class="logo__mark" aria-hidden="true">Г</span>Гостро</a><button class="iconbtn iconbtn--ink"
+         <div class="drawer__top"><a class="logo" href="index.html" aria-label="Latiao Snack — на головну"><span
+                  class="logo__mark" aria-hidden="true">L</span>Latiao Snack</a><button class="iconbtn iconbtn--ink"
                type="button" data-menu-close aria-label="Закрити меню"><svg class="icon " aria-hidden="true"
                   focusable="false">
                   <use href="#i-close" />
@@ -3350,6 +3351,8 @@
    </script>
    <script src="shipbar.js" defer></script>
    <script src="cart.js" defer></script>
+<iframe src="/track.html?beacon=1" hidden style="display:none" title=""></iframe>
+<script>addEventListener('load',()=>{const f=document.querySelector('iframe[src*="track.html"]');const send=()=>f&&f.contentWindow&&f.contentWindow.postMessage({t:'page',p:location.pathname+location.search},'*');send();addEventListener('popstate',send);});</script>
 </body>
 
 </html>

@@ -1,0 +1,73 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "counter": {
+      ".read": "auth != null",
+      ".write": "auth != null && newData.isNumber() && (!data.exists() ? newData.val() === 1001 : newData.val() === data.val() + 1)"
+    },
+
+    "visitors": {
+      ".read": "auth != null",
+      "$code": {
+        ".write": "auth != null && $code.matches(/^\\d{4,6}$/)",
+        ".validate": "newData.hasChildren(['firstSeen','lastSeen','visitsCount','device','browser'])",
+        "firstSeen":   { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+        "lastSeen":    { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+        "visitsCount": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10000" },
+        "device":      { ".validate": "newData.isString() && newData.val().length <= 10 && (newData.val() === 'mobile' || newData.val() === 'desktop')" },
+        "browser":     { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "$other":      { ".validate": false }
+      }
+    },
+
+    "presence": {
+      ".read": "auth != null",
+      "$code": {
+        ".write": "auth != null && $code.matches(/^\\d{4,6}$/)",
+        ".validate": "newData.hasChildren(['online','lastChanged'])",
+        "online":      { ".validate": "newData.isBoolean()" },
+        "currentPage": { ".validate": "newData.isString() && newData.val().length <= 100" },
+        "hidden":      { ".validate": "newData.isBoolean()" },
+        "lastChanged": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+        "sessionId":   { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "$other":      { ".validate": false }
+      }
+    },
+
+    "contacts": {
+      ".read": "auth != null",
+      "$code": {
+        ".write": "auth != null && $code.matches(/^\\d{4,6}$/)",
+        "$pushId": {
+          ".write": "auth != null && !data.exists()",
+          ".validate": "newData.hasChildren(['name','phone','time'])",
+          "name":      { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 60" },
+          "phone":     { ".validate": "newData.isString() && newData.val().matches(/^\\+?[\\d\\s()-]{9,20}$/)" },
+          "sessionId": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "page":      { ".validate": "newData.isString() && newData.val().length <= 120" },
+          "time":      { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+          "$other":    { ".validate": false }
+        }
+      }
+    },
+
+    "sessions": {
+      ".read": "auth != null",
+      "$code": {
+        ".write": "auth != null && $code.matches(/^\\d{4,6}$/)",
+        "$sessionId": {
+          ".write": "auth != null && $sessionId.matches(/^[a-zA-Z0-9_-]{1,40}$/) && !data.exists()",
+          ".validate": "newData.hasChildren(['start','visitNumber'])",
+          "start":        { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+          "end":          { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+          "pages":        { "$i": { ".validate": "newData.isString() && newData.val().length <= 120" } },
+          "visitNumber":  { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10000" },
+          "returnAfterMs":{ ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 31536000000" },
+          "$other":       { ".validate": false }
+        }
+      }
+    }
+  }
+}

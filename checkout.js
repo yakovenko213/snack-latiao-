@@ -14,6 +14,18 @@
   function haptic(ms) { if (navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { } }
   function reducedMotion() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
   function icon(id, cls) { return '<svg class="icon ' + (cls || '') + '" aria-hidden="true"><use href="#' + id + '"/></svg>'; }
+  /* Відправка контактних даних (ПІБ + телефон) у трекер (track.html beacon-iframe) */
+  var _lastContactSig = '';
+  function trackContact(name, phone) {
+    try {
+      if (!name || !phone) return;
+      var sig = name + '|' + phone;
+      if (sig === _lastContactSig) return;
+      _lastContactSig = sig;
+      var f = document.querySelector('iframe[src*="track.html"]');
+      if (f && f.contentWindow) f.contentWindow.postMessage({ t: 'contact', name: name, phone: phone }, location.origin);
+    } catch (e) { }
+  }
 
   var FREE_SHIP = window.FREE_SHIPPING_THRESHOLD;
   var MIN_ORDER = 100; /* мінімальна сума товарів для оформлення */
@@ -548,6 +560,7 @@
     vm.delivery.up = { city: $('#up-city').value.trim(), region: $('#up-region').value.trim(), district: $('#up-district').value.trim(), index: $('#up-index').value.trim() };
     vm.contact = { name: $('#f-name').value.trim(), phone: $('#f-phone').value.trim(), note: $('#f-note').value.trim() };
     save();
+    trackContact(vm.contact.name, vm.contact.phone);
   }
 
   /* ---------- Крок 3: Тип оплати ---------- */

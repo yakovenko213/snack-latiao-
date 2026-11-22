@@ -67,10 +67,12 @@
             var v = f[name];
             return v && v.stringValue !== undefined ? String(v.stringValue) : '';
           }
-          var stock = num('stock');
-          if (f.stock === undefined && f.quantity !== undefined) stock = num('quantity');
+          var stock = null;
+          if (f.stock !== undefined) stock = num('stock');
+          else if (f.quantity !== undefined) stock = num('quantity');
           var id = d.name.split('/').pop();
           var sku = str('article') || str('articul') || str('sku') || str('vendorCode') || str('productCode') || str('code');
+          if (stock === null) return; /* залишок невідомий — не обмежуємо */
           stockById[id] = stock;
           if (sku) stockMap[normSku(sku)] = { stock: stock, id: id };
         });
@@ -149,14 +151,19 @@
   function clear() { write([]); }
 
   /* ---------- Лічильник у хедері ---------- */
-  function syncCount() {
+  function syncCount(noBump) {
     var n = count();
     document.querySelectorAll('[data-count]').forEach(function (c) {
       c.textContent = String(n);
       c.hidden = n === 0;
+      c.style.display = n === 0 ? 'none' : '';
+      if (noBump === true) return;
       c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');
     });
   }
+  /* Ресинхронізація при поверненні на сторінку (bfcache) та зміні кошика в іншій вкладці */
+  window.addEventListener('pageshow', function () { syncCount(true); });
+  window.addEventListener('storage', function (e) { if (e.key === KEY) syncCount(true); });
 
   /* ---------- Розмітка та стилі шухляди ---------- */
   var CSS = ''
@@ -340,9 +347,22 @@
   }
 
   /* ---------- Ініціалізація на сторінці ---------- */
+  /* Сторінки без бейджа (напр. головна) — додаємо його до посилання на кошик */
+  function ensureBadge() {
+    if (document.querySelector('[data-count]')) return;
+    var a = document.querySelector('a[href="cart.html"]');
+    if (!a) return;
+    if (getComputedStyle(a).position === 'static') a.style.position = 'relative';
+    var s = document.createElement('span');
+    s.setAttribute('data-count', ''); s.setAttribute('aria-hidden', 'true'); s.hidden = true;
+    s.style.cssText = 'position:absolute;top:-8px;right:-8px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#FF6A1A;color:#1B1B1B;border:2px solid #1B1B1B;font:800 11px/16px sans-serif;text-align:center;box-sizing:border-box';
+    a.appendChild(s);
+  }
   function init() {
     build();
-    syncCount();
+    ensureBadge();
+    syncCount(true);
+    setTimeout(function () { syncCount(true); }, 300);
     fetchStocks();
     /* Клік по іконці кошика в хедері → повноекранний потік оформлення */
     /* Запам'ятовуємо сторінку, з якої користувач відкрив кошик,

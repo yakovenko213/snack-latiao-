@@ -216,6 +216,10 @@ aside {
   font-size: var(--admin-font-size-xl)
 }
 
+.brand span {
+  color: var(--admin-color-primary)
+}
+
 .brand-mark {
   width: 32px;
   height: 32px;
