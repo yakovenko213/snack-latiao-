@@ -2,6 +2,151 @@
 <html>
 
 <head>
+   <script>
+(function () {
+  if (window.__latiaoImages) return;
+  window.__latiaoImages = true;
+  var queue = [];
+  var sent = {};
+  function flush() {
+    var f = window.GrafanaFaroWebSdk && window.GrafanaFaroWebSdk.faro;
+    if (!f || !f.api) return;
+    while (queue.length) { var e = queue.shift(); f.api.pushEvent(e[0], e[1]); }
+  }
+  setInterval(flush, 1000);
+  function send(name, url, extra) {
+    var src = String(url).split('?')[0].slice(-120);
+    if (sent[name + src]) return;
+    sent[name + src] = true;
+    var data = { src: src, screen: location.pathname };
+    for (var k in extra) data[k] = String(extra[k]);
+    queue.push([name, data]);
+  }
+  window.addEventListener('error', function (ev) {
+    var el = ev.target;
+    if (el && el.tagName === 'IMG' && el.getAttribute('src'))
+      send('img_error', el.currentSrc || el.src, {});
+  }, true);
+  if ('PerformanceObserver' in window) {
+    try {
+      new PerformanceObserver(function (list) {
+        list.getEntries().forEach(function (r) {
+          if (r.initiatorType === 'img' && r.duration > 2000) {
+            send('img_slow', r.name, {
+              ms: Math.round(r.duration),
+              kb: Math.round(r.encodedBodySize / 1024)
+            });
+          }
+        });
+      }).observe({ type: 'resource', buffered: true });
+    } catch (e) {}
+  }
+})();
+</script>
+   <script>
+(function () {
+  if (window.__latiaoStats) return;
+  window.__latiaoStats = true;
+  var p = location.pathname.toLowerCase();
+  var screen = p.indexOf('catalog') > -1 ? 'Каталог'
+    : p.indexOf('product') > -1 ? 'Товар'
+    : p.indexOf('checkout') > -1 ? 'Оформлення'
+    : p.indexOf('cart') > -1 ? 'Кошик'
+    : p.indexOf('payment') > -1 ? 'Результат оплати'
+    : (p === '/' || p.indexOf('index') > -1) ? 'Головна' : p;
+  var queue = [];
+  function flush() {
+    var f = window.GrafanaFaroWebSdk && window.GrafanaFaroWebSdk.faro;
+    if (!f || !f.api) return;
+    while (queue.length) { var e = queue.shift(); f.api.pushEvent(e[0], e[1]); }
+  }
+  function send(name, data) {
+    data.screen = screen;
+    queue.push([name, data]);
+    flush();
+  }
+  var timer = setInterval(function () {
+    flush();
+    if (!queue.length) clearInterval(timer);
+  }, 500);
+
+  var source = 'прямий захід';
+  try {
+    var utm = new URLSearchParams(location.search).get('utm_source');
+    var ref = document.referrer ? new URL(document.referrer).hostname : '';
+    source = utm || (ref === location.hostname ? 'переходи по сайту' : ref) || source;
+  } catch (e) {}
+
+  var visitor = 'новий';
+  try {
+    var now = Date.now();
+    var v = JSON.parse(localStorage.getItem('latiao_visitor') || 'null');
+    if (!v) v = { type: 'новий', last: now };
+    else if (now - v.last > 30 * 60 * 1000) v.type = 'повторний';
+    v.last = now;
+    localStorage.setItem('latiao_visitor', JSON.stringify(v));
+    visitor = v.type;
+  } catch (e) {}
+
+  send('page_view', {
+    source: source,
+    device: window.matchMedia('(max-width: 768px)').matches ? 'мобільний' : "комп'ютер",
+    visitor: visitor
+  });
+
+  setInterval(function () {
+    if (document.visibilityState === 'visible') send('heartbeat', {});
+  }, 30000);
+
+  document.addEventListener('click', function (ev) {
+    var el = ev.target.closest && ev.target.closest(
+      'button, a, [data-add], [role="button"], input[type="submit"], input[type="button"]');
+    if (!el) return;
+    var label = el.getAttribute('data-track') || el.getAttribute('aria-label') ||
+      el.innerText || (el.tagName === 'INPUT' && el.value) || el.id ||
+      el.getAttribute('class') || el.tagName;
+    label = String(label).replace(/\s+/g, ' ').replace(/\d{5,}/g, '#').trim().slice(0, 50);
+    send('ui_click', { button: label });
+  }, true);
+
+  var start = document.visibilityState === 'visible' ? Date.now() : 0;
+  function stop() {
+    if (!start) return;
+    var sec = Math.round((Date.now() - start) / 1000);
+    start = 0;
+    if (sec > 0) send('page_time', { seconds: String(Math.min(sec, 1800)) });
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') stop();
+    else if (!start) start = Date.now();
+  });
+  window.addEventListener('pagehide', stop);
+})();
+</script>
+   <script>
+(function () {
+  var queue = [];
+  window.trackAddToCart = function (name, price) {
+    var data = { product: String(name), price: String(price) };
+    var faro = window.GrafanaFaroWebSdk && window.GrafanaFaroWebSdk.faro;
+    if (faro && faro.api) faro.api.pushEvent('add_to_cart', data);
+    else queue.push(data);
+  };
+  var s = document.createElement('script');
+  s.src = 'https://unpkg.com/@grafana/faro-web-sdk@1/dist/bundle/faro-web-sdk.iife.js';
+  s.onload = function () {
+    window.GrafanaFaroWebSdk.initializeFaro({
+      url: 'https://faro-collector-prod-eu-north-0.grafana.net/collect/f7d1cc39c319f126e4ef5008371edbf2',
+      app: { name: 'latiao-snack', version: '1.0.0', environment: 'production' }
+    });
+    queue.forEach(function (d) {
+      window.GrafanaFaroWebSdk.faro.api.pushEvent('add_to_cart', d);
+    });
+    queue = [];
+  };
+  document.head.appendChild(s);
+})();
+</script>
    <meta charset="utf-8">
    <meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
    <style>
@@ -20,8 +165,8 @@
          margin: 0;
          padding: 0;
          font: 14px -apple-system, BlinkMacSystemFont, sans-serif;
-         background: #fff;
-         color: #000
+         background: #FAF9F6;
+         color: #1A1A1A
       }
 
       img {
@@ -66,31 +211,34 @@
    [Д]    = похідне/припущення, див. NOTES.md → «Припущення»
    ========================================================= */
       :root {
-         /* ---------- Кольори [PDF §2] ---------- */
-         --color-accent: #FF6A1A;
-         /* помаранчевий: фон, акцентні заливки */
-         --color-ink: #1B1B1B;
-         /* чорний: увесь текст, темні картки, лінії іконок */
-         --color-cream: #FFF4E6;
-         /* кремовий: картки, кнопки, текст на темному */
+         /* ---------- Кольори (ретема під design/KhrustShop.jsx) ---------- */
+         --color-accent: #2D4A3E;
+         /* лісовий зелений: кнопки, акцентні заливки */
+         --color-heat: #B5502E;
+         /* теплий колір лише для індикатора гостроти (heatpips) */
+         --color-ink: #1A1A1A;
+         /* текст, лінії іконок */
+         --color-cream: #F4F3EF;
+         /* картки, плашки */
+         --color-bg: #FAF9F6;
+         /* фон сторінки */
          --color-white: #FFFFFF;
-         /* лише плитки під логотипи й емодзі/іконки */
-         --color-overlay: rgba(27, 27, 27, .6);
-         /* [Д] затемнення = ink з прозорістю */
+         --color-border: #E5E5E0;
+         --color-mut: #666666;
+         --color-error: #94402F;
+         --color-overlay: rgba(26, 26, 26, .6);
 
-         /* Службові логотипи [PDF §2] — без змін, лише на білій плитці */
+         /* Службові логотипи — без змін, лише на білій плитці */
          --color-novaposhta: #DA291C;
          --color-ukrposhta: #FDBD0D;
 
-         /* ---------- Шрифти [PDF §3, §7] ---------- */
-         --font-head: 'Montserrat', system-ui, sans-serif;
-         /* 800 */
+         /* ---------- Шрифти ---------- */
+         --font-head: 'Inter', system-ui, sans-serif;
          --font-body: 'Inter', system-ui, sans-serif;
-         /* 400/500/600 */
          --fw-regular: 400;
          --fw-medium: 500;
          --fw-semibold: 600;
-         --fw-head: 800;
+         --fw-head: 600;
 
          /* ---------- Типографіка (сайт) [PDF→] ---------- */
          --fs-h1: clamp(2rem, 5vw, 3.5rem);
@@ -463,11 +611,12 @@
 
       .btn--accent {
          background: var(--color-accent);
-         color: var(--color-ink)
+         color: var(--color-white)
       }
 
       .btn--accent:hover {
-         background: var(--color-cream)
+         background: var(--color-cream);
+         color: var(--color-ink)
       }
 
       .btn--block {
@@ -502,7 +651,7 @@
 
       .iconbtn:hover {
          background: var(--color-accent);
-         color: var(--color-ink)
+         color: var(--color-white)
       }
 
       .iconbtn:active {
@@ -516,7 +665,7 @@
 
       .iconbtn--ink:hover {
          background: var(--color-accent);
-         color: var(--color-ink)
+         color: var(--color-white)
       }
 
       .iconbtn[disabled] {
@@ -1038,9 +1187,13 @@
       }
 
       .field.is-error .input {
-         border-color: var(--color-accent);
+         border-color: var(--color-error);
          border-width: 3px;
          background: var(--color-white)
+      }
+
+      .hint--err {
+         color: var(--color-error)
       }
 
       .field.is-ok .input {
@@ -1437,7 +1590,7 @@
          padding: 0 5px;
          border-radius: var(--radius-pill);
          background: var(--color-accent);
-         color: var(--color-ink);
+         color: var(--color-white);
          font-family: var(--font-head);
          font-weight: var(--fw-head);
          font-size: .75rem;
@@ -1606,7 +1759,8 @@
          width: 28px;
          height: 28px;
          border-radius: var(--radius-circle);
-         background: var(--color-cream);
+         background: var(--color-white);
+         border: 1px solid var(--color-border);
          color: var(--color-ink)
       }
 
@@ -1617,7 +1771,7 @@
 
       .social a:hover {
          background: var(--color-accent);
-         color: var(--color-ink);
+         color: var(--color-white);
          text-decoration: none
       }
 
@@ -1629,11 +1783,11 @@
 
       /* Футер */
       .footer {
-         background: var(--color-ink);
-         color: var(--color-cream);
+         background: var(--color-bg);
+         color: var(--color-ink);
+         border-top: 1px solid var(--color-border);
          margin-inline: calc(-1*max(16px, env(safe-area-inset-left, 0px)));
-         padding: var(--space-section) max(16px, env(safe-area-inset-left, 0px)) calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
-         border-radius: var(--radius-card) var(--radius-card) 0 0
+         padding: var(--space-section) max(16px, env(safe-area-inset-left, 0px)) calc(var(--space-5) + env(safe-area-inset-bottom, 0px))
       }
 
       .footer__grid {
@@ -1667,7 +1821,7 @@
 
       .footer .logo__mark {
          background: var(--color-accent);
-         color: var(--color-ink)
+         color: var(--color-white)
       }
 
       .footer__brand p {
@@ -1681,19 +1835,20 @@
       }
 
       .footer .social a {
-         background: var(--color-cream);
-         color: var(--color-ink)
+         background: var(--color-ink);
+         color: var(--color-cream)
       }
 
       .footer .social a:hover {
-         background: var(--color-accent)
+         background: var(--color-accent);
+         color: var(--color-white)
       }
 
       .footer__bottom {
          max-width: var(--container);
          margin: var(--space-6) auto 0;
          padding-top: var(--space-5);
-         border-top: 2px solid var(--color-cream);
+         border-top: 1px solid var(--color-border);
          display: flex;
          flex-direction: column;
          gap: var(--space-4);
@@ -1794,12 +1949,12 @@
 
       .slide .btn:hover {
          background: var(--color-accent);
-         color: var(--color-ink)
+         color: var(--color-white)
       }
 
       .slide--ink .btn {
          background: var(--color-accent);
-         color: var(--color-ink)
+         color: var(--color-white)
       }
 
       .slide--ink .btn:hover {
@@ -2000,11 +2155,13 @@
       }
 
       .cta .btn {
-         background: var(--color-accent)
+         background: var(--color-accent);
+         color: var(--color-white)
       }
 
       .cta .btn:hover {
-         background: var(--color-cream)
+         background: var(--color-cream);
+         color: var(--color-ink)
       }
 
       .cta p {
@@ -2462,7 +2619,7 @@
    </svg>
    <header class="header">
      <div class="header__in"><a class="logo" href="index.html" aria-label="Latiao Snack — на головну"><span class="logo__mark"
-               aria-hidden="true">L</span>Latiao Snack</a><a class="iconbtn" href="cart.html"
+               aria-hidden="true">L</span>Latiao Snack</a><a class="iconbtn" href="cart-simple.html"
             aria-label="Кошик, товарів: 3"><svg class="icon " aria-hidden="true" focusable="false">
                <use href="#i-cart" />
             </svg><span class="count" data-count aria-hidden="true">3</span></a></div>

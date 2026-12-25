@@ -2,6 +2,151 @@
 <html lang="uk">
 
 <head>
+  <script>
+(function () {
+  if (window.__latiaoImages) return;
+  window.__latiaoImages = true;
+  var queue = [];
+  var sent = {};
+  function flush() {
+    var f = window.GrafanaFaroWebSdk && window.GrafanaFaroWebSdk.faro;
+    if (!f || !f.api) return;
+    while (queue.length) { var e = queue.shift(); f.api.pushEvent(e[0], e[1]); }
+  }
+  setInterval(flush, 1000);
+  function send(name, url, extra) {
+    var src = String(url).split('?')[0].slice(-120);
+    if (sent[name + src]) return;
+    sent[name + src] = true;
+    var data = { src: src, screen: location.pathname };
+    for (var k in extra) data[k] = String(extra[k]);
+    queue.push([name, data]);
+  }
+  window.addEventListener('error', function (ev) {
+    var el = ev.target;
+    if (el && el.tagName === 'IMG' && el.getAttribute('src'))
+      send('img_error', el.currentSrc || el.src, {});
+  }, true);
+  if ('PerformanceObserver' in window) {
+    try {
+      new PerformanceObserver(function (list) {
+        list.getEntries().forEach(function (r) {
+          if (r.initiatorType === 'img' && r.duration > 2000) {
+            send('img_slow', r.name, {
+              ms: Math.round(r.duration),
+              kb: Math.round(r.encodedBodySize / 1024)
+            });
+          }
+        });
+      }).observe({ type: 'resource', buffered: true });
+    } catch (e) {}
+  }
+})();
+</script>
+  <script>
+(function () {
+  if (window.__latiaoStats) return;
+  window.__latiaoStats = true;
+  var p = location.pathname.toLowerCase();
+  var screen = p.indexOf('catalog') > -1 ? 'Каталог'
+    : p.indexOf('product') > -1 ? 'Товар'
+    : p.indexOf('checkout') > -1 ? 'Оформлення'
+    : p.indexOf('cart') > -1 ? 'Кошик'
+    : p.indexOf('payment') > -1 ? 'Результат оплати'
+    : (p === '/' || p.indexOf('index') > -1) ? 'Головна' : p;
+  var queue = [];
+  function flush() {
+    var f = window.GrafanaFaroWebSdk && window.GrafanaFaroWebSdk.faro;
+    if (!f || !f.api) return;
+    while (queue.length) { var e = queue.shift(); f.api.pushEvent(e[0], e[1]); }
+  }
+  function send(name, data) {
+    data.screen = screen;
+    queue.push([name, data]);
+    flush();
+  }
+  var timer = setInterval(function () {
+    flush();
+    if (!queue.length) clearInterval(timer);
+  }, 500);
+
+  var source = 'прямий захід';
+  try {
+    var utm = new URLSearchParams(location.search).get('utm_source');
+    var ref = document.referrer ? new URL(document.referrer).hostname : '';
+    source = utm || (ref === location.hostname ? 'переходи по сайту' : ref) || source;
+  } catch (e) {}
+
+  var visitor = 'новий';
+  try {
+    var now = Date.now();
+    var v = JSON.parse(localStorage.getItem('latiao_visitor') || 'null');
+    if (!v) v = { type: 'новий', last: now };
+    else if (now - v.last > 30 * 60 * 1000) v.type = 'повторний';
+    v.last = now;
+    localStorage.setItem('latiao_visitor', JSON.stringify(v));
+    visitor = v.type;
+  } catch (e) {}
+
+  send('page_view', {
+    source: source,
+    device: window.matchMedia('(max-width: 768px)').matches ? 'мобільний' : "комп'ютер",
+    visitor: visitor
+  });
+
+  setInterval(function () {
+    if (document.visibilityState === 'visible') send('heartbeat', {});
+  }, 30000);
+
+  document.addEventListener('click', function (ev) {
+    var el = ev.target.closest && ev.target.closest(
+      'button, a, [data-add], [role="button"], input[type="submit"], input[type="button"]');
+    if (!el) return;
+    var label = el.getAttribute('data-track') || el.getAttribute('aria-label') ||
+      el.innerText || (el.tagName === 'INPUT' && el.value) || el.id ||
+      el.getAttribute('class') || el.tagName;
+    label = String(label).replace(/\s+/g, ' ').replace(/\d{5,}/g, '#').trim().slice(0, 50);
+    send('ui_click', { button: label });
+  }, true);
+
+  var start = document.visibilityState === 'visible' ? Date.now() : 0;
+  function stop() {
+    if (!start) return;
+    var sec = Math.round((Date.now() - start) / 1000);
+    start = 0;
+    if (sec > 0) send('page_time', { seconds: String(Math.min(sec, 1800)) });
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') stop();
+    else if (!start) start = Date.now();
+  });
+  window.addEventListener('pagehide', stop);
+})();
+</script>
+  <script>
+(function () {
+  var queue = [];
+  window.trackAddToCart = function (name, price) {
+    var data = { product: String(name), price: String(price) };
+    var faro = window.GrafanaFaroWebSdk && window.GrafanaFaroWebSdk.faro;
+    if (faro && faro.api) faro.api.pushEvent('add_to_cart', data);
+    else queue.push(data);
+  };
+  var s = document.createElement('script');
+  s.src = 'https://unpkg.com/@grafana/faro-web-sdk@1/dist/bundle/faro-web-sdk.iife.js';
+  s.onload = function () {
+    window.GrafanaFaroWebSdk.initializeFaro({
+      url: 'https://faro-collector-prod-eu-north-0.grafana.net/collect/f7d1cc39c319f126e4ef5008371edbf2',
+      app: { name: 'latiao-snack', version: '1.0.0', environment: 'production' }
+    });
+    queue.forEach(function (d) {
+      window.GrafanaFaroWebSdk.faro.api.pushEvent('add_to_cart', d);
+    });
+    queue = [];
+  };
+  document.head.appendChild(s);
+})();
+</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Гостро — Швидке замовлення</title>
@@ -13,14 +158,18 @@
   <style>
     :root {
       color-scheme: light;
-      --color-accent: #FF6A1A;
-      --color-ink: #1B1B1B;
-      --color-cream: #FFF4E6;
+      --color-accent: #2D4A3E;
+      --color-heat: #B5502E;
+      --color-ink: #1A1A1A;
+      --color-cream: #F4F3EF;
+      --color-bg: #FAF9F6;
       --color-white: #FFFFFF;
-      --color-err: #DA291C;
-      --font-head: 'Montserrat', system-ui, sans-serif;
+      --color-border: #E5E5E0;
+      --color-mut: #666666;
+      --color-err: #94402F;
+      --font-head: 'Inter', system-ui, sans-serif;
       --font-body: 'Inter', system-ui, sans-serif;
-      --radius-card: 16px;
+      --radius-card: 20px;
       --radius-pill: 999px;
       --field-h: 48px;
       --field-radius: 12px;
@@ -37,7 +186,7 @@
 
     body {
       margin: 0;
-      background: var(--color-white);
+      background: var(--color-bg);
       color: var(--color-ink);
       font-family: var(--font-body);
       font-size: 1rem;
@@ -50,7 +199,7 @@
     h2,
     h3 {
       font-family: var(--font-head);
-      font-weight: 800;
+      font-weight: 600;
       margin: 0
     }
 
@@ -271,7 +420,8 @@
     }
 
     .qty button:hover {
-      background: var(--color-accent)
+      background: var(--color-accent);
+      color: var(--color-white)
     }
 
     .qty output {
@@ -316,7 +466,7 @@
       border-radius: 50%;
       background: var(--color-white);
       border: 3px solid var(--color-ink);
-      box-shadow: 0 6px 0 rgba(27, 27, 27, .14);
+      box-shadow: 0 6px 0 rgba(26, 26, 26, .14);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -350,7 +500,7 @@
       background: var(--color-ink);
       color: var(--color-cream);
       padding: 11px 22px;
-      box-shadow: 0 3px 0 rgba(27, 27, 27, .25)
+      box-shadow: 0 3px 0 rgba(26, 26, 26, .25)
     }
 
     .empty .back:hover {
@@ -411,7 +561,7 @@
     .field textarea:focus {
       outline: none;
       border-color: var(--color-accent);
-      box-shadow: 0 0 0 3px rgba(255, 106, 26, .25)
+      box-shadow: 0 0 0 3px rgba(45, 74, 62, .25)
     }
 
     .field input.is-err,
@@ -472,12 +622,12 @@
       margin-top: 14px;
       width: 100%;
       min-height: 56px;
-      border: 3px solid var(--color-ink);
+      border: 0;
       border-radius: var(--radius-pill);
       background: var(--color-accent);
-      color: var(--color-ink);
+      color: var(--color-white);
       font-family: var(--font-head);
-      font-weight: 800;
+      font-weight: 600;
       font-size: 1.05rem;
       letter-spacing: -.01em;
       display: inline-flex;
@@ -487,7 +637,7 @@
     }
 
     .submit:hover {
-      background: #ff7d38
+      background: #243d33
     }
 
     .submit:active {
@@ -507,7 +657,7 @@
       gap: 18px;
       text-align: center;
       padding: 64px 24px;
-      background: linear-gradient(180deg, #fff 0%, #fff8f0 100%);
+      background: linear-gradient(180deg, #fff 0%, #F4F3EF 100%);
       border-radius: 16px;
       margin: 16px;
       box-shadow: 0 4px 24px rgba(0,0,0,.06)
@@ -533,7 +683,7 @@
       align-items: center;
       justify-content: center;
       font-size: 2.6rem;
-      box-shadow: 0 6px 20px rgba(255,100,0,.25);
+      box-shadow: 0 6px 20px rgba(45,74,62,.25);
       animation: donePulse 2s ease-in-out infinite
     }
 
@@ -571,7 +721,7 @@
       font-size: .88rem;
       font-weight: 600;
       color: var(--color-accent);
-      background: rgba(255,100,0,.08);
+      background: rgba(45,74,62,.08);
       border-radius: 8px;
       padding: 10px 16px;
       max-width: 380px;
@@ -705,14 +855,15 @@
     import { getFirestore, doc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
     const config = { apiKey: 'AIzaSyCJ71TSX4VcvB_-mSy7V7Cp8H83YvsNdlQ', authDomain: 'latiao-snack.firebaseapp.com', projectId: 'latiao-snack', storageBucket: 'latiao-snack.firebasestorage.app', messagingSenderId: '6960322548', appId: '1:6960322548:web:cd6b9e51e3fd4f14e00ba1' };
     const app = initializeApp(config, 'cart-simple'), auth = getAuth(app), db = getFirestore(app);
-    async function ensureAuth() { if (!auth.currentUser) await signInAnonymously(auth); }
+    async function ensureAuth() { if (!auth.currentUser) await signInAnonymously(auth); return auth.currentUser; }
     window.LatiaoOrders = {
       save: async (order) => {
-        await ensureAuth();
+        const user = await ensureAuth();
         const phoneDigits = String(order.phone || '').replace(/\D/g, '').replace(/^380/, '');
         await setDoc(doc(db, 'orders', order.id), {
           ...order,
           phoneDigits,
+          ownerUid: user.uid,
           createdAt: serverTimestamp()
         });
       }

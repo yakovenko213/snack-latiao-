@@ -2,6 +2,151 @@
 <html lang="uk">
 
 <head>
+  <script>
+(function () {
+  if (window.__latiaoImages) return;
+  window.__latiaoImages = true;
+  var queue = [];
+  var sent = {};
+  function flush() {
+    var f = window.GrafanaFaroWebSdk && window.GrafanaFaroWebSdk.faro;
+    if (!f || !f.api) return;
+    while (queue.length) { var e = queue.shift(); f.api.pushEvent(e[0], e[1]); }
+  }
+  setInterval(flush, 1000);
+  function send(name, url, extra) {
+    var src = String(url).split('?')[0].slice(-120);
+    if (sent[name + src]) return;
+    sent[name + src] = true;
+    var data = { src: src, screen: location.pathname };
+    for (var k in extra) data[k] = String(extra[k]);
+    queue.push([name, data]);
+  }
+  window.addEventListener('error', function (ev) {
+    var el = ev.target;
+    if (el && el.tagName === 'IMG' && el.getAttribute('src'))
+      send('img_error', el.currentSrc || el.src, {});
+  }, true);
+  if ('PerformanceObserver' in window) {
+    try {
+      new PerformanceObserver(function (list) {
+        list.getEntries().forEach(function (r) {
+          if (r.initiatorType === 'img' && r.duration > 2000) {
+            send('img_slow', r.name, {
+              ms: Math.round(r.duration),
+              kb: Math.round(r.encodedBodySize / 1024)
+            });
+          }
+        });
+      }).observe({ type: 'resource', buffered: true });
+    } catch (e) {}
+  }
+})();
+</script>
+  <script>
+(function () {
+  if (window.__latiaoStats) return;
+  window.__latiaoStats = true;
+  var p = location.pathname.toLowerCase();
+  var screen = p.indexOf('catalog') > -1 ? 'Каталог'
+    : p.indexOf('product') > -1 ? 'Товар'
+    : p.indexOf('checkout') > -1 ? 'Оформлення'
+    : p.indexOf('cart') > -1 ? 'Кошик'
+    : p.indexOf('payment') > -1 ? 'Результат оплати'
+    : (p === '/' || p.indexOf('index') > -1) ? 'Головна' : p;
+  var queue = [];
+  function flush() {
+    var f = window.GrafanaFaroWebSdk && window.GrafanaFaroWebSdk.faro;
+    if (!f || !f.api) return;
+    while (queue.length) { var e = queue.shift(); f.api.pushEvent(e[0], e[1]); }
+  }
+  function send(name, data) {
+    data.screen = screen;
+    queue.push([name, data]);
+    flush();
+  }
+  var timer = setInterval(function () {
+    flush();
+    if (!queue.length) clearInterval(timer);
+  }, 500);
+
+  var source = 'прямий захід';
+  try {
+    var utm = new URLSearchParams(location.search).get('utm_source');
+    var ref = document.referrer ? new URL(document.referrer).hostname : '';
+    source = utm || (ref === location.hostname ? 'переходи по сайту' : ref) || source;
+  } catch (e) {}
+
+  var visitor = 'новий';
+  try {
+    var now = Date.now();
+    var v = JSON.parse(localStorage.getItem('latiao_visitor') || 'null');
+    if (!v) v = { type: 'новий', last: now };
+    else if (now - v.last > 30 * 60 * 1000) v.type = 'повторний';
+    v.last = now;
+    localStorage.setItem('latiao_visitor', JSON.stringify(v));
+    visitor = v.type;
+  } catch (e) {}
+
+  send('page_view', {
+    source: source,
+    device: window.matchMedia('(max-width: 768px)').matches ? 'мобільний' : "комп'ютер",
+    visitor: visitor
+  });
+
+  setInterval(function () {
+    if (document.visibilityState === 'visible') send('heartbeat', {});
+  }, 30000);
+
+  document.addEventListener('click', function (ev) {
+    var el = ev.target.closest && ev.target.closest(
+      'button, a, [data-add], [role="button"], input[type="submit"], input[type="button"]');
+    if (!el) return;
+    var label = el.getAttribute('data-track') || el.getAttribute('aria-label') ||
+      el.innerText || (el.tagName === 'INPUT' && el.value) || el.id ||
+      el.getAttribute('class') || el.tagName;
+    label = String(label).replace(/\s+/g, ' ').replace(/\d{5,}/g, '#').trim().slice(0, 50);
+    send('ui_click', { button: label });
+  }, true);
+
+  var start = document.visibilityState === 'visible' ? Date.now() : 0;
+  function stop() {
+    if (!start) return;
+    var sec = Math.round((Date.now() - start) / 1000);
+    start = 0;
+    if (sec > 0) send('page_time', { seconds: String(Math.min(sec, 1800)) });
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') stop();
+    else if (!start) start = Date.now();
+  });
+  window.addEventListener('pagehide', stop);
+})();
+</script>
+  <script>
+(function () {
+  var queue = [];
+  window.trackAddToCart = function (name, price) {
+    var data = { product: String(name), price: String(price) };
+    var faro = window.GrafanaFaroWebSdk && window.GrafanaFaroWebSdk.faro;
+    if (faro && faro.api) faro.api.pushEvent('add_to_cart', data);
+    else queue.push(data);
+  };
+  var s = document.createElement('script');
+  s.src = 'https://unpkg.com/@grafana/faro-web-sdk@1/dist/bundle/faro-web-sdk.iife.js';
+  s.onload = function () {
+    window.GrafanaFaroWebSdk.initializeFaro({
+      url: 'https://faro-collector-prod-eu-north-0.grafana.net/collect/f7d1cc39c319f126e4ef5008371edbf2',
+      app: { name: 'latiao-snack', version: '1.0.0', environment: 'production' }
+    });
+    queue.forEach(function (d) {
+      window.GrafanaFaroWebSdk.faro.api.pushEvent('add_to_cart', d);
+    });
+    queue = [];
+  };
+  document.head.appendChild(s);
+})();
+</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Гостро — Оформлення</title>
@@ -13,14 +158,18 @@
   <style>
     :root {
       color-scheme: light;
-      --color-accent: #FF6A1A;
-      --color-ink: #1B1B1B;
-      --color-cream: #FFF4E6;
+      --color-accent: #2D4A3E;
+      --color-heat: #B5502E;
+      --color-ink: #1A1A1A;
+      --color-cream: #F4F3EF;
+      --color-bg: #FAF9F6;
       --color-white: #FFFFFF;
-      --color-err: #DA291C;
-      --font-head: 'Montserrat', system-ui, sans-serif;
+      --color-border: #E5E5E0;
+      --color-mut: #666666;
+      --color-err: #94402F;
+      --font-head: 'Inter', system-ui, sans-serif;
       --font-body: 'Inter', system-ui, sans-serif;
-      --radius-card: 16px;
+      --radius-card: 20px;
       --radius-tile: 14px;
       --radius-pill: 999px;
       --field-h: 48px;
@@ -47,7 +196,7 @@
 
     body {
       margin: 0;
-      background: var(--color-white);
+      background: var(--color-bg);
       color: var(--color-ink);
       font-family: var(--font-body);
       font-size: 1rem;
@@ -60,7 +209,7 @@
     h2,
     h3 {
       font-family: var(--font-head);
-      font-weight: 800;
+      font-weight: 600;
       margin: 0
     }
 
@@ -232,7 +381,8 @@
     .stp[aria-current="step"] .stp__circ {
       opacity: 1;
       background: var(--color-accent);
-      border-color: var(--color-ink)
+      border-color: var(--color-accent);
+      color: var(--color-white)
     }
 
     .stp[aria-current="step"] .stp__label {
@@ -255,7 +405,7 @@
 
     .stp.is-done:hover .stp__circ {
       background: var(--color-accent);
-      color: var(--color-ink)
+      color: var(--color-white)
     }
 
     .stp.is-done:active .stp__circ {
@@ -487,6 +637,69 @@
     .inwrap input:-webkit-autofill:focus {
       -webkit-text-fill-color: var(--color-ink);
       transition: background-color 9999s ease-in-out 0s
+    }
+
+    .np-suggest {
+      max-height: 240px;
+      margin-top: 4px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border: 2px solid var(--color-ink);
+      border-radius: var(--field-radius);
+      background: var(--color-white);
+      box-shadow: 0 8px 24px rgba(27, 27, 27, .14)
+    }
+
+    .np-suggest[hidden] {
+      display: none
+    }
+
+    .np-suggest__item,
+    .np-suggest__status {
+      display: block;
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 0;
+      border-bottom: 1px solid #ddd5ca;
+      background: transparent;
+      color: var(--color-ink);
+      font: 500 .88rem/1.3 var(--font-body);
+      text-align: left
+    }
+
+    .np-suggest__item:last-child,
+    .np-suggest__status:last-child {
+      border-bottom: 0
+    }
+
+    .np-suggest__item:hover,
+    .np-suggest__item.is-active {
+      background: var(--color-cream)
+    }
+
+    .np-suggest__item:focus-visible {
+      position: relative;
+      z-index: 1;
+      outline: 3px solid var(--color-accent);
+      outline-offset: -3px
+    }
+
+    .np-suggest__main {
+      display: block;
+      font-weight: 700
+    }
+
+    .np-suggest__sub,
+    .np-field-hint {
+      display: block;
+      color: #68635d;
+      font-size: .76rem;
+      font-weight: 500
+    }
+
+    .np-field-hint {
+      margin: 0
     }
 
     .ferr {
@@ -865,11 +1078,11 @@
       border: 0;
       border-radius: var(--radius-pill);
       font-family: var(--font-head);
-      font-weight: 800;
+      font-weight: 600;
       font-size: 1rem;
       text-align: center;
       background: var(--color-accent);
-      color: var(--color-ink);
+      color: var(--color-white);
       transition: background var(--dur) var(--ease), color var(--dur) var(--ease), transform var(--dur) var(--ease), opacity var(--dur) var(--ease)
     }
 
@@ -1169,7 +1382,8 @@
     }
 
     .qty button:hover:not([disabled]) {
-      background: var(--color-accent)
+      background: var(--color-accent);
+      color: var(--color-white)
     }
 
     .qty button[disabled] {
@@ -1892,7 +2106,7 @@
     }
     .stp[data-state="done"] .stp__circ { border-color: var(--color-ink); background: var(--color-ink); color: var(--color-white); }
     .stp[data-state="done"] .stp__label { color: var(--color-ink); }
-    .stp[data-state="current"] .stp__circ { border: 2px solid var(--color-ink); background: var(--color-accent); color: var(--color-ink); }
+    .stp[data-state="current"] .stp__circ { border: 2px solid var(--color-accent); background: var(--color-accent); color: var(--color-white); }
     .stp[data-state="current"] .stp__label { color: var(--color-ink); font-weight: 800; }
     .stp[data-state="upcoming"] .stp__circ { border-color: #b9b9b9; color: #777; }
     .stp[data-state="upcoming"] .stp__label { color: #777; }
@@ -2103,22 +2317,7 @@
     .sumtoggle { font-variant-numeric:tabular-nums; white-space:nowrap; }
     @media (max-width:380px) { .bar__row { flex-direction:column; align-items:stretch; gap:8px; } .bar__sum, .bar .btn { width:100%; } .bar .btn { min-width:0; } }
   </style>
-<!-- BEGIN PLERDY CODE -->
-<script data-plerdy_code='1'>
-(function(w,d){
-  if(w.__plerdyCode)return;
-  w.__plerdyCode=1;
-  w._protocol=w.location.protocol=="https:"?"https://":"http://";
-  w._site_hash_code="224cf4fd0a65fbade8e94566cb3c4dfd";
-  w._suid=83127;
-  var s=d.createElement("script");
-  s.async=true;
-  s.referrerPolicy="strict-origin-when-cross-origin";
-  s.src="https://a.plerdy.com/public/js/click/main.js?v="+Math.random();
-  d.head.appendChild(s);
-})(window,document);
-</script>
-<!-- END PLERDY CODE --></head>
+</head>
 
 <body>
 
@@ -2292,8 +2491,12 @@
                         <div class="inwrap"><svg class="icon" aria-hidden="true">
                             <use href="#i-pin" />
                           </svg>
-                          <input id="np-city" name="np-city" required autocomplete="address-level2" placeholder="Київ">
+                          <input id="np-city" name="np-city" required autocomplete="off" placeholder="Почніть вводити місто"
+                            role="combobox" aria-autocomplete="list" aria-controls="np-city-list" aria-expanded="false"
+                            aria-describedby="np-city-hint err-np-city" data-hint-id="np-city-hint">
                         </div>
+                        <div class="np-suggest" id="np-city-list" role="listbox" aria-label="Знайдені міста" hidden></div>
+                        <p class="np-field-hint" id="np-city-hint">Оберіть місто зі списку або введіть його вручну.</p>
                         <p class="ferr" id="err-np-city" role="alert"><svg class="icon" aria-hidden="true">
                             <use href="#i-error" />
                           </svg>Вкажіть місто</p>
@@ -2302,8 +2505,13 @@
                         <div class="inwrap"><svg class="icon" aria-hidden="true">
                             <use href="#i-building" />
                           </svg>
-                          <input id="np-branch" name="np-branch" required placeholder="№ 1, вул. Хрещатик 22">
+                          <input id="np-branch" name="np-branch" required autocomplete="off"
+                            placeholder="Введіть номер або адресу" role="combobox" aria-autocomplete="list"
+                            aria-controls="np-branch-list" aria-expanded="false"
+                            aria-describedby="np-branch-hint err-np-branch" data-hint-id="np-branch-hint">
                         </div>
+                        <div class="np-suggest" id="np-branch-list" role="listbox" aria-label="Знайдені відділення та поштомати" hidden></div>
+                        <p class="np-field-hint" id="np-branch-hint">Шукайте за номером, адресою або словом «поштомат».</p>
                         <p class="ferr" id="err-np-branch" role="alert"><svg class="icon" aria-hidden="true">
                             <use href="#i-error" />
                           </svg>Вкажіть відділення</p>
@@ -2413,7 +2621,7 @@
                       <use href="#i-cash" />
                     </svg></span>
                     <span class="pay__body opt__body"><span class="pay__title opt__t">Передоплата <span id="prepay-title-amount">100</span>&nbsp;грн</span><span class="pay__desc opt__d">Решту сплатите при отриманні</span><span class="pay__amount" id="cod-remaining">Решта при отриманні: 0&nbsp;грн</span></span>
-                    <span class="opt__availability" id="cod-availability" hidden>Доступно лише для доставки Новою Поштою</span>
+                    <span class="opt__availability" id="cod-availability" hidden>Передоплата для цього замовлення недоступна</span>
                     <span class="cod-details" id="cod-commission" aria-live="polite" hidden>
                       <span class="cod-details__line">Сьогодні онлайн: <strong id="cod-prepayment" class="money">100&nbsp;грн</strong></span>
                       <span class="cod-details__line">У відділенні: <strong id="cod-total" class="money">0&nbsp;грн</strong></span>
@@ -2546,19 +2754,47 @@
     import { getFirestore, doc, setDoc, deleteDoc, serverTimestamp, collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
     const config = { apiKey: 'AIzaSyCJ71TSX4VcvB_-mSy7V7Cp8H83YvsNdlQ', authDomain: 'latiao-snack.firebaseapp.com', projectId: 'latiao-snack', storageBucket: 'latiao-snack.firebasestorage.app', messagingSenderId: '6960322548', appId: '1:6960322548:web:cd6b9e51e3fd4f14e00ba1' };
     const app = initializeApp(config, 'checkout'), auth = getAuth(app), db = getFirestore(app);
-    async function ensureAuth() { if (!auth.currentUser) await signInAnonymously(auth); }
+    async function ensureAuth() { if (!auth.currentUser) await signInAnonymously(auth); return auth.currentUser; }
+    async function apiFetch(path, options = {}) {
+      const user = await ensureAuth();
+      const response = await fetch('/api' + path, {
+        ...options,
+        headers: {
+          ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+          Authorization: `Bearer ${await user.getIdToken()}`,
+          ...(options.headers || {})
+        }
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || 'Не вдалося обробити запит.');
+      return payload;
+    }
+    window.LatiaoPaymentApi = {
+      getConfig: async () => {
+        const response = await fetch('/api/payment-config', { headers: { Accept: 'application/json' } });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || 'Не вдалося завантажити параметри оплати.');
+        return payload;
+      },
+      createOrder: data => apiFetch('/orders', { method: 'POST', body: JSON.stringify(data) }),
+      createPayment: (orderId, paymentType) => apiFetch('/payments', {
+        method: 'POST',
+        body: JSON.stringify({ orderId, paymentType })
+      })
+    };
     window.LatiaoAbandoned = {
-      save: async (id, data) => { await ensureAuth(); await setDoc(doc(db, 'abandonedCarts', id), { ...data, updatedAt: serverTimestamp() }, { merge: true }); },
+      save: async (id, data) => { const user = await ensureAuth(); await setDoc(doc(db, 'abandonedCarts', id), { ...data, ownerUid: user.uid, updatedAt: serverTimestamp() }, { merge: true }); },
       remove: async (id) => { await ensureAuth(); await deleteDoc(doc(db, 'abandonedCarts', id)); }
     };
     /* Замовлення: кожен запис зберігається у колекції orders (id документа = id замовлення). */
     window.LatiaoOrders = {
       save: async (order) => {
-        await ensureAuth();
+        const user = await ensureAuth();
         const phoneDigits = String(order.phone || '').replace(/\D/g, '').replace(/^380/, '');
         await setDoc(doc(db, 'orders', order.id), {
           ...order,
           phoneDigits,
+          ownerUid: user.uid,
           createdAt: serverTimestamp()
         });
       }
@@ -2566,13 +2802,11 @@
     /* Пошук клієнта виконується безпосередньо у Firebase, не в адмінці та не в localStorage. */
     window.LatiaoCustomers = {
       findByPhone: async phone => {
-        await ensureAuth();
+        const user = await ensureAuth();
         const normalized = String(phone || '').replace(/\D/g, '').replace(/^380/, '');
-        const snapshot = await getDocs(query(collection(db, 'orders'), where('phoneDigits', '==', normalized)));
+        const snapshot = await getDocs(query(collection(db, 'orders'), where('ownerUid', '==', user.uid), where('phoneDigits', '==', normalized)));
         if (!snapshot.empty) return snapshot.docs.map(d => ({ id: d.id, ...d.data() })).filter(order => order.name).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))[0] || null;
-        /* Сумісність із замовленнями, де поле phoneDigits ще не створене. */
-        const all = await getDocs(collection(db, 'orders'));
-        return all.docs.map(d => ({ id: d.id, ...d.data() })).filter(order => String(order.phone || '').replace(/\D/g, '').replace(/^380/, '') === normalized && order.name).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))[0] || null;
+        return null;
       }
     };
   </script>
