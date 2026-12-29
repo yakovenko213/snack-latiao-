@@ -3,56 +3,132 @@
     "rules": "database.rules.json"
   },
   "firestore": {
-    "rules": "firestore.rules"
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "functions": {
+    "source": "functions",
+    "runtime": "nodejs24"
   },
   "emulators": {
     "database": {
       "port": 9001
+    },
+    "auth": {
+      "port": 9099
+    },
+    "firestore": {
+      "port": 8080
+    },
+    "functions": {
+      "port": 5001
+    },
+    "hosting": {
+      "port": 5000
     }
   },
-  "hosting": {
-    "site": "snack-latiao",
-    "public": ".",
-    "ignore": [
-      "firebase.json",
-      "firestore.rules",
-      "package.json",
-      "package-lock.json",
-      "serve.json",
-      "design.md",
-      "migrate.js",
-      "check-db.js",
-      "inspect-orders.js",
-      "inspect-main.js",
-      "fix-categories.js",
-      "fix-outstock.js",
-      "test-db.js",
-      "test-mapping.js",
-      "test-old-orders.js",
-      "audit-images.js",
-      "fetch-originals.mjs",
-      "optimize-images.mjs",
-      "update-images-db.mjs",
-      "measure-server.cjs",
-      "originals/**",
-      "**/.*",
-      "**/node_modules/**"
-    ],
-    "cleanUrls": true,
-    "trailingSlash": false,
-    "headers": [
-      {
-        "source": "**/*.@(jpg|jpeg|png|webp|avif|gif|svg)",
-        "headers": [
-          { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
-        ]
-      },
-      {
-        "source": "**/*.html",
-        "headers": [
-          { "key": "Cache-Control", "value": "public, max-age=600, must-revalidate" }
-        ]
-      }
-    ]
-  }
+  "hosting": [
+    {
+      "target": "main",
+      "public": ".",
+      "ignore": [
+        "firebase.json",
+        "firestore.rules",
+        "package.json",
+        "package-lock.json",
+        "serve.json",
+        "design.md",
+        "migrate.js",
+        "check-db.js",
+        "inspect-orders.js",
+        "inspect-main.js",
+        "fix-categories.js",
+        "fix-outstock.js",
+        "test-db.js",
+        "test-mapping.js",
+        "test-old-orders.js",
+        "audit-images.js",
+        "fetch-originals.mjs",
+        "optimize-images.mjs",
+        "update-images-db.mjs",
+        "measure-server.cjs",
+        "grant-admin.js",
+        "serviceAccountKey.json",
+        "emulator-e2e.mjs",
+        "watermark-images.mjs",
+        "watermarked/**",
+        "originals/**",
+        "functions/**",
+        "README.md",
+        ".env*",
+        "firestore.indexes.json",
+        "database.rules.json",
+        "database-debug.log",
+        "admin/**",
+        "**/.*",
+        "**/node_modules/**"
+      ],
+      "cleanUrls": true,
+      "trailingSlash": false,
+      "rewrites": [
+        {
+          "source": "/api/**",
+          "function": {
+            "functionId": "api",
+            "region": "europe-west1"
+          }
+        }
+      ],
+      "headers": [
+        {
+          "source": "**/*.@(jpg|jpeg|png|webp|avif|gif|svg)",
+          "headers": [
+            { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+          ]
+        },
+        {
+          "source": "**/*.html",
+          "headers": [
+            { "key": "Cache-Control", "value": "public, max-age=600, must-revalidate" }
+          ]
+        },
+        {
+          "source": "**/@(checkout|payment-result).html",
+          "headers": [
+            { "key": "X-Frame-Options", "value": "DENY" },
+            { "key": "X-Content-Type-Options", "value": "nosniff" },
+            { "key": "Referrer-Policy", "value": "no-referrer" },
+            { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
+          ]
+        }
+      ]
+    },
+    {
+      "target": "admin",
+      "public": "admin",
+      "cleanUrls": true,
+      "trailingSlash": false,
+      "rewrites": [
+        {
+          "source": "/api/**",
+          "function": {
+            "functionId": "api",
+            "region": "europe-west1"
+          }
+        },
+        {
+          "source": "/",
+          "destination": "/admin.html"
+        }
+      ],
+      "headers": [
+        {
+          "source": "**",
+          "headers": [
+            { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+          ]
+        }
+      ]
+    }
+  ]
 }

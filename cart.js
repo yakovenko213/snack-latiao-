@@ -149,11 +149,19 @@
   }
   function remove(id) { write(read().filter(function (i) { return String(i.id) !== String(id); })); }
   function clear() { write([]); }
+  /* Повертає раніше видалену позицію як є (та сама к-сть і фасування), без повторного додавання наявної */
+  function restore(item) {
+    if (!item || item.id == null) return;
+    var list = read();
+    if (list.some(function (i) { return String(i.id) === String(item.id); })) return;
+    list.push(item);
+    write(list);
+  }
 
   /* ---------- Лічильник у хедері ---------- */
   function syncCount(noBump) {
     var n = count();
-    document.querySelectorAll('[data-count]').forEach(function (c) {
+    document.querySelectorAll('[data-count]:not(.chip)').forEach(function (c) {
       c.textContent = String(n);
       c.hidden = n === 0;
       c.style.display = n === 0 ? 'none' : '';
@@ -349,7 +357,7 @@
   /* ---------- Ініціалізація на сторінці ---------- */
   /* Сторінки без бейджа (напр. головна) — додаємо його до посилання на кошик */
   function ensureBadge() {
-    if (document.querySelector('[data-count]')) return;
+    if (document.querySelector('[data-count]:not(.chip)')) return;
     var a = document.querySelector('a[href="cart.html"]');
     if (!a) return;
     if (getComputedStyle(a).position === 'static') a.style.position = 'relative';
@@ -487,5 +495,5 @@ var cartImg = img2 ? (img2.getAttribute('data-thumb') || img2.getAttribute('src'
     return String((Date.now() % SPAN) + MIN);
   }
 
-  window.LatiaoCart = { add: add, remove: remove, setQty: setQty, clear: clear, items: items, count: count, total: total, open: open, close: close, onChange: onChange, stockFor: stockFor, fetchStocks: fetchStocks, nextOrderNo: nextOrderNo };
+  window.LatiaoCart = { add: add, remove: remove, restore: restore, setQty: setQty, clear: clear, items: items, count: count, total: total, open: open, close: close, onChange: onChange, stockFor: stockFor, fetchStocks: fetchStocks, nextOrderNo: nextOrderNo };
 })();

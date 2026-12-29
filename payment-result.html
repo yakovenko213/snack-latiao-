@@ -2,6 +2,22 @@
 <html lang="uk">
 <head>
   <script>
+window.latiaoToSheet = function (event, data) {
+  try {
+    var id = sessionStorage.getItem('latiao_visit');
+    if (!id) {
+      id = Date.now().toString(36) +
+           Math.random().toString(36).slice(2, 8);
+      sessionStorage.setItem('latiao_visit', id);
+    }
+    var body = Object.assign({}, data, {visit: id, event: event});
+    navigator.sendBeacon(
+      'https://script.google.com/macros/s/AKfycby-_mKAvmA5W4Ui88a17Mx4R9YLr8W4WTKnw6qgGPLArveFnPgjNrbdtGic5FggNTcF/exec',
+      JSON.stringify(body));
+  } catch (e) {}
+};
+</script>
+  <script>
 (function () {
   if (window.__latiaoImages) return;
   window.__latiaoImages = true;
@@ -63,6 +79,7 @@
     data.screen = screen;
     queue.push([name, data]);
     flush();
+    if (name !== 'heartbeat') window.latiaoToSheet(name, data);
   }
   var timer = setInterval(function () {
     flush();
@@ -127,6 +144,7 @@
   var queue = [];
   window.trackAddToCart = function (name, price) {
     var data = { product: String(name), price: String(price) };
+    window.latiaoToSheet('add_to_cart', {product: name, price: price});
     var faro = window.GrafanaFaroWebSdk && window.GrafanaFaroWebSdk.faro;
     if (faro && faro.api) faro.api.pushEvent('add_to_cart', data);
     else queue.push(data);

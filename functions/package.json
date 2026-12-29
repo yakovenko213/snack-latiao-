@@ -1,0 +1,19 @@
+{
+  "name": "latiao-functions",
+  "private": true,
+  "main": "src/index.js",
+  "engines": {
+    "node": "24"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "migrate:payments": "node scripts/migrate-payment-schema.js",
+    "grant-admin": "node scripts/grant-admin.js",
+    "serve": "firebase emulators:start --only functions,firestore,auth,hosting",
+    "deploy": "firebase deploy --only functions"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.5.1",
+    "firebase-functions": "^7.4.0"
+  }
+}

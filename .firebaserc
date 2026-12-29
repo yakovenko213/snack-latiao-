@@ -1,5 +1,18 @@
 {
   "projects": {
     "default": "latiao-snack"
-  }
+  },
+  "targets": {
+    "latiao-snack": {
+      "hosting": {
+        "main": [
+          "snack-latiao"
+        ],
+        "admin": [
+          "latiao-snack-admin"
+        ]
+      }
+    }
+  },
+  "etags": {}
 }
