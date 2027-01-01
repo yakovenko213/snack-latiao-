@@ -1290,7 +1290,7 @@
             ${arrow(`data-order-toggle="${esc(o.docId)}"`, 'Відкрити замовлення')}
           </div>
           <div class="drawer-wrap order-details" data-order-details="${esc(o.docId)}" hidden><div class="backdrop" data-drawer-close></div><div class="drawer">
-            <div class="drawer-head"><button type="button" data-drawer-close aria-label="Закрити">×</button><h2>Замовлення: ${esc(orderNumber)}</h2><button type="button" style="margin-left:auto" data-order-history="${esc(o.docId)}" title="Історія змін" aria-label="Історія змін замовлення">🕘</button></div>
+            <div class="drawer-head"><button type="button" data-drawer-close aria-label="Закрити">×</button><h2>Замовлення: ${esc(orderNumber)}</h2><button type="button" style="margin-left:auto;display:flex;align-items:center;justify-content:center" data-order-history="${esc(o.docId)}" title="Історія змін" aria-label="Історія змін замовлення"><b class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 3" /></svg></b></button></div>
             ${o.needsAttention ? `<div class="error">${esc(o.needsAttentionReason || 'Потребує уваги')}</div>` : ''}
             ${Array.isArray(o.stockWarning) && o.stockWarning.length ? `<div class="error">Залишок пішов у мінус: ${o.stockWarning.map(w => esc(w)).join(', ')}</div>` : ''}
             <div class="order-block"><h4>Статус</h4><div class="chips">${statuses.map(s => `<button type="button" data-set-status="${esc(s)}" class="${statusClass(s)}${o.status === s ? ' active' : ''}">${esc(s)}</button>`).join('')}</div>
