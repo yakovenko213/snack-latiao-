@@ -47,7 +47,7 @@ section[id]{scroll-margin-top:72px}
  #faq{padding:40px 16px!important;gap:8px!important}
  #faq>h2,#faq>div{flex-basis:100%!important}
  footer{padding:28px 16px 100px!important;flex-direction:column}
- .bar:not([hidden]){display:flex;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;justify-content:space-between;align-items:center;min-height:56px;padding:0 20px;border-radius:14px;background:#C4321C;color:#fff;text-decoration:none;font-family:Onest,sans-serif;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+ .bar:not([hidden]){display:flex;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;justify-content:space-between;align-items:center;min-height:56px;padding:0 20px;border-radius:14px;background:#C4321C;color:#fff;text-decoration:none;font-family:Onest,sans-serif;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25);transform:translateZ(0);-webkit-transform:translateZ(0);backface-visibility:hidden;-webkit-backface-visibility:hidden}
 }
 
 .cartbtn{position:relative;width:48px;height:48px;border-radius:999px;border:1.5px solid #111;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;cursor:pointer}
@@ -157,10 +157,13 @@ body.is-pr section:not(#product),body.is-pr .bar{display:none!important}
  .pr__grid{grid-template-columns:minmax(0,1fr);gap:16px}
  .pr__photo{position:relative;top:0}
  .pr h1{font-size:26px}
- .pr__buy{position:fixed;left:0;right:0;bottom:0;z-index:25;margin:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #E4E4E0}
+ .pr__buy{position:fixed;left:0;right:0;bottom:0;z-index:25;margin:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #E4E4E0;transform:translateZ(0);-webkit-transform:translateZ(0);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+ .pr__buy::after{content:"";position:absolute;left:0;right:0;top:100%;height:60px;background:#fff}
  .pr__more>div{grid-template-columns:repeat(2,minmax(0,1fr))}
  body.is-pr footer{padding-bottom:110px!important}
+ body.kb-hide-bar .pr__buy{display:none}
 }
+body.kb-hide-bar .bar{display:none!important}
 .f[hidden]{display:none}
 .opt:has(input:disabled){opacity:.55;cursor:not-allowed}
 .co__sum li{justify-content:flex-start;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid #D8D8D3}

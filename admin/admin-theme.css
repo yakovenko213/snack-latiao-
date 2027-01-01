@@ -299,6 +299,9 @@ main .settings-card { margin-left: 0 }
 .order-items, .cart-items { display: grid; gap: 8px }
 .cart-item { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 12px 8px 8px; border-radius: var(--admin-radius-md); background: var(--admin-color-button) }
 .cart-item .thumb { background: var(--admin-color-surface) }
+#orderItemsRows .cart-item { grid-template-columns: 44px minmax(0, 1fr) auto auto auto }
+.qty-stepper { display: flex; align-items: center; gap: 4px }
+.qty-stepper input { width: 48px; text-align: center }
 .cart-total { display: flex; justify-content: space-between; padding: 12px 14px; border-radius: var(--admin-radius-md); background: var(--admin-color-chip); color: var(--admin-color-chip-text); font-size: 16px }
 .cart-actions { display: flex; gap: 8px }
 .cart-actions .btn { flex: 1 }

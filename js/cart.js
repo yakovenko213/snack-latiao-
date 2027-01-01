@@ -180,6 +180,7 @@ function add(id) {
   if (found) found.qty++;
   else items.push({ id, name: CATALOG[id].name, price: PRICES[id] || 0, qty: 1, image: CATALOG[id].image, sku: '' });
   save(items);
+  if (window.trackAddToCart) window.trackAddToCart(CATALOG[id].name, PRICES[id] || 0);
   return true;
 }
 function change(id, delta) {
@@ -205,6 +206,7 @@ function goToCatalog() {
 
 function render() {
   const items = load();
+  if (window.latiaoCartSync) window.latiaoCartSync(items.map(i => ({ name: i.name, qty: i.qty, price: i.price })));
   const count = items.reduce((s, i) => s + i.qty, 0);
   const full = items.reduce((s, i) => s + i.qty * (Number(i.price) || 0), 0);
   const off = setSaving(items), sum = full - off;
@@ -396,4 +398,15 @@ window.openWallet = root => mountWallet(root);
   });
   d.querySelectorAll('.info__x,.info__ok').forEach(x => x.addEventListener('click', () => d.close()));
   d.addEventListener('click', e => { if (e.target === d) d.close(); });
+})();
+
+// ---------- нижня закріплена панель (.bar, .pr__buy): ховати на час клавіатури ----------
+(function(){
+  const NO_KB_TYPES = new Set(['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file']);
+  const isTextField = el => !!el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !NO_KB_TYPES.has(el.type);
+  document.addEventListener('focusin', e => { if (isTextField(e.target)) document.body.classList.add('kb-hide-bar'); });
+  document.addEventListener('focusout', e => {
+    if (!isTextField(e.target)) return;
+    requestAnimationFrame(() => { if (!isTextField(document.activeElement)) document.body.classList.remove('kb-hide-bar'); });
+  });
 })();

@@ -42,6 +42,7 @@ function renderOrder(items, sum) {
   $('.co__submit').disabled = sum < MIN_ORDER;
   $('.co__submit').textContent = sum < MIN_ORDER ? 'Мінімальна сума 100 грн' : 'Підтвердити замовлення · ' + money(sum - used);
   if (walletView) walletView();
+  queueAbandonedSave(items, sum);
 }
 window.renderOrder = renderOrder;
 
@@ -76,6 +77,84 @@ Object.keys(rules).forEach(n => {
   form.elements[n].addEventListener('blur', () => { if (form.elements[n].value) check(n); });
   form.elements[n].addEventListener('input', () => { if (form.elements[n].getAttribute('aria-invalid') === 'true') check(n); });
 });
+
+// ===== Покинуті кошики: фіксуємо в базу одразу все, що вже отримали від
+// покупця (мінімум — телефон, ПІБ, telegram, товари, сума, тип доставки й
+// оплати, адреса), ще до підтвердження замовлення. Пишемо виключно через
+// /api/abandoned (правила Firestore забороняють клієнту писати в
+// abandonedCarts напряму) — кожен запис прив'язаний до одного стабільного
+// id кошика в localStorage, тож наступні зміни перезаписують той самий
+// документ, а не плодять дублікати. Видно в адмінці: «Покинуті кошики».
+function abandonedCartId() {
+  let id = localStorage.getItem('latiao_abandoned_id');
+  if (!id || !/^[A-Za-z0-9_-]{4,64}$/.test(id)) {
+    id = 'ab-' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
+    try { localStorage.setItem('latiao_abandoned_id', id); } catch (err) {}
+  }
+  return id;
+}
+function abandonedCreatedAt() {
+  let ts = localStorage.getItem('latiao_abandoned_created');
+  if (!ts) {
+    ts = new Date().toISOString();
+    try { localStorage.setItem('latiao_abandoned_created', ts); } catch (err) {}
+  }
+  return ts;
+}
+function currentItemsAndSum() {
+  const items = load();
+  const sum = items.reduce((s, i) => s + i.qty * i.price, 0) - setSaving(items);
+  return { items, sum };
+}
+let abandonedTimer = null, abandonedLastSent = '';
+async function sendAbandoned(items, sum, submitting) {
+  const val = n => form.elements[n] ? form.elements[n].value.trim() : '';
+  const hasContact = !!(val('pib') || val('phone') || val('tg'));
+  if (!items.length && !hasContact) return; // нічого записувати — порожній візит
+  const up = form.delivery.value === 'up';
+  const hasDelivery = !!(val('city') || val('branch'));
+  const data = {
+    name: val('pib'),
+    phone: val('phone'),
+    telegram: val('tg') ? '@' + val('tg').replace(/^@/, '') : '',
+    note: val('note'),
+    carrier: up ? 'Укрпошта' : 'Нова пошта',
+    city: val('city'),
+    area: up ? val('region') : '',
+    district: up ? val('district') : '',
+    branch: val('branch'),
+    paymentMethod: form.pay.value === 'cod' ? 'cod' : 'online',
+    step: submitting ? 3 : hasDelivery ? 2 : hasContact ? 1 : 0,
+    total: sum,
+    createdAt: abandonedCreatedAt(),
+    items: items.map(i => ({ id: i.id, name: i.name, price: i.price, qty: i.qty, sku: i.sku || '', image: i.image || '' }))
+  };
+  const key = JSON.stringify(data);
+  if (key === abandonedLastSent) return; // нічого не змінилось від попереднього запису
+  try {
+    if (!window.getIdToken) return;
+    const token = await window.getIdToken();
+    const response = await fetch('/api/abandoned', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ id: abandonedCartId(), data })
+    });
+    if (response.ok) abandonedLastSent = key;
+  } catch (err) { console.warn('Не вдалося зберегти покинутий кошик', err); }
+}
+function queueAbandonedSave(items, sum, submitting) {
+  clearTimeout(abandonedTimer);
+  if (submitting) { sendAbandoned(items, sum, true); return; }
+  abandonedTimer = setTimeout(() => sendAbandoned(items, sum, false), 900);
+}
+['pib', 'phone', 'tg', 'city', 'region', 'district', 'branch', 'note'].forEach(n => {
+  if (!form.elements[n]) return;
+  form.elements[n].addEventListener('input', () => { const { items, sum } = currentItemsAndSum(); queueAbandonedSave(items, sum); });
+});
+form.addEventListener('change', e => {
+  if (e.target.name !== 'delivery' && e.target.name !== 'pay') return;
+  const { items, sum } = currentItemsAndSum(); queueAbandonedSave(items, sum);
+});
 // Укрпошта: область, район, індекс і лише онлайн-оплата
 function syncDelivery() {
   const up = form.delivery.value === 'up';
@@ -105,6 +184,7 @@ form.addEventListener('submit', e => {
   const items = load();
   const off = setSaving(items), sum = items.reduce((s, i) => s + i.qty * i.price, 0) - off;
   if (sum < MIN_ORDER) return;
+  queueAbandonedSave(items, sum, true);
   // тут буде відправлення замовлення на сервер
   const val = n => form.elements[n] ? form.elements[n].value.trim() : '';
   const up = form.delivery.value === 'up';

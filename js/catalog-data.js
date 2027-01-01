@@ -5,6 +5,7 @@
 // кожна сторінка задає через window.LATIAO_NEXT перед цим тегом.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getFirestore, collection, getDocs, doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyCJ71TSX4VcvB_-mSy7V7Cp8H83YvsNdlQ',
@@ -16,6 +17,17 @@ const firebaseConfig = {
 };
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
+
+// Анонімна авторизація відвідувача — потрібна лише для викликів /api/** (зараз:
+// запис покинутого кошика), самого каталогу не стосується й не затримує його
+// завантаження. window.getIdToken() — для будь-якого скрипта сторінки, якому
+// треба звернутися до серверного API від імені цього відвідувача.
+const auth = getAuth(app);
+window.AUTH_READY = new Promise((resolve) => {
+  const unsubscribe = onAuthStateChanged(auth, (user) => { if (user) { unsubscribe(); resolve(user); } });
+});
+signInAnonymously(auth).catch((err) => console.error('Анонімна авторизація не вдалася', err));
+window.getIdToken = async () => (await window.AUTH_READY).getIdToken();
 
 function loadScript(src) {
   return new Promise((resolve, reject) => {

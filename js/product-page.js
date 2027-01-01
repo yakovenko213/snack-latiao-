@@ -71,6 +71,7 @@ function showProduct(id) {
   showHeat(d.spice);
   updateProduct();
   document.title = name + ' — Latiao Snack';
+  if (window.latiaoProductView) window.latiaoProductView(name);
 }
 
 document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { qty += Number(b.dataset.q); updateProduct(); });

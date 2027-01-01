@@ -428,6 +428,31 @@
       <div id="orderHistoryContent" style="overflow:auto;max-height:70vh"></div>
     </div>
   </div>
+  <div class="modal" id="orderItemsModal" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="orderItemsTitle">Редагувати товари замовлення</h2><button class="close" type="button" id="closeOrderItems">×</button>
+      </div>
+      <div id="orderItemsRows" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px"></div>
+      <div class="field">
+        <label for="orderItemsAddSelect">Додати товар</label>
+        <div style="display:flex;gap:8px">
+          <select id="orderItemsAddSelect" style="flex:1"></select>
+          <button type="button" class="btn btn-secondary" id="orderItemsAddBtn">Додати</button>
+        </div>
+      </div>
+      <div class="order-totals" id="orderItemsTotals" style="margin:12px 0"></div>
+      <div class="field">
+        <label for="orderItemsReason">Причина зміни (обов'язково)</label>
+        <textarea id="orderItemsReason" maxlength="300" placeholder="Напр. клієнт попросив додати/прибрати позицію, помилка менеджера тощо"></textarea>
+      </div>
+      <span class="message" id="orderItemsMessage" aria-live="polite"></span>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px">
+        <button type="button" class="btn btn-secondary" id="cancelOrderItems">Скасувати</button>
+        <button type="button" class="btn btn-primary" id="saveOrderItems" disabled>Зберегти</button>
+      </div>
+    </div>
+  </div>
   <div class="modal" id="stockReviewModal" hidden>
     <div class="modal-card">
       <div class="modal-head"><h3>Звірка складу</h3>
@@ -840,7 +865,7 @@
           ${arrow('data-drawer-open', 'Відкрити кошик')}</div>
         <div class="drawer-wrap" hidden><div class="backdrop" data-drawer-close></div><div class="drawer">
           <div class="drawer-head"><button type="button" data-drawer-close aria-label="Закрити">×</button><h2>Покинутий кошик: ${esc(c.name || 'Без імені')}</h2></div>
-          <div class="cart-info">${info('ID', esc(c.id))}${info('Телефон', esc(c.phone || '—'))}${info('Створено', esc(date(c.createdAt)))}${info('Оновлено', esc(date(c.updatedAt)))}${info('Перевізник', esc(c.carrier || '—'))}${info('Місто', esc(c.city || '—'))}${info('Відділення', esc(c.branch || '—'))}${info('Оплата', esc(ABANDONED_PAY_NAMES[c.paymentMethod] || c.paymentMethod || '—'))}${info('Етап', esc(step))}</div>
+          <div class="cart-info">${info('ID', esc(c.id))}${info('Телефон', esc(c.phone || '—'))}${info('Telegram', esc(c.telegram || '—'))}${info('Створено', esc(date(c.createdAt)))}${info('Оновлено', esc(date(c.updatedAt)))}${info('Перевізник', esc(c.carrier || '—'))}${info('Місто', esc(c.city || '—'))}${info('Відділення', esc(c.branch || '—'))}${info('Оплата', esc(ABANDONED_PAY_NAMES[c.paymentMethod] || c.paymentMethod || '—'))}${info('Коментар', esc(c.note || '—'))}${info('Етап', esc(step))}</div>
           <div class="cart-items">${abandonedLines(c).map(i => `<div class="cart-item">${thumb(i.image)}${cell(`<b>${esc(i.name || 'Товар')}</b>`, `${i.sku ? 'Артикул: ' + esc(i.sku) + ' · ' : ''}${Number(i.qty) || 0} × ${money(i.price)} ₴`)}<b>${money((Number(i.qty) || 0) * (Number(i.price) || 0))} ₴</b></div>`).join('')}</div>
           <div class="cart-total"><span>Сума кошика</span><b>${money(abandonedSumOf(c))} ₴</b></div>
           <div class="cart-actions">${c.phone ? `<a class="btn" href="tel:${esc(String(c.phone).replace(/[^+\d]/g, ''))}">Подзвонити</a>` : ''}<button type="button" class="btn btn-danger" data-abandoned-delete="${esc(c.id)}">Видалити</button></div>
@@ -953,6 +978,16 @@
     const payLabel = p => ({ online: 'Картка онлайн', cod: 'При отриманні', prepaid: 'Передоплата' }[p] || p || '—');
     const statusClass = s => { s = String(s || ''); if (/скас|відмов|відхил|не\s*(оплач|забра|отрим|прийняв|викуп|вруч)|неуспіш|помилк|повернен/i.test(s)) return 'red'; if (/оплачен|виконан/i.test(s)) return 'green'; if (/очікує/i.test(s)) return 'orange'; if (/відправл|обробк|обробц/i.test(s)) return 'blue'; return '' };
     const money = n => (Number(n) || 0).toLocaleString('uk-UA');
+    const info = (k, v) => `<div class="row"><span>${k}</span><span>${v}</span></div>`;
+    function orderItemsBlock(o) {
+      const items = Array.isArray(o.items) ? o.items : [];
+      const qty = items.reduce((s, i) => s + (Number(i.qty) || 0), 0);
+      return `<div class="order-items"><h4>Товари (${qty} шт) <button type="button" class="btn btn-secondary btn-sm" data-edit-items="${esc(o.docId)}" style="margin-left:8px">Редагувати товари</button></h4>${items.map(i => `<div class="cart-item">${thumb(i.image || productImageById.get(i.id))}${cell(`<b>${esc(i.name || 'Товар')}</b>`, `${i.sku ? 'Артикул: ' + esc(i.sku) + ' · ' : ''}${Number(i.qty) || 0} × ${money(i.price)} ₴`)}<b>${money((Number(i.qty) || 0) * (Number(i.price) || 0))} ₴</b></div>`).join('') || '<div class="muted">Список товарів порожній</div>'}</div>`;
+    }
+    function orderTotalsBlock(o) {
+      const subtotal = (Number(o.total) || 0) + (Number(o.discount) || 0);
+      return `<div class="order-totals">${info('Сума товарів', money(subtotal) + ' ₴')}${Number(o.discount) > 0 ? info('Знижка' + (o.promo ? ' · ' + esc(o.promo) : ''), '−' + money(o.discount) + ' ₴') : (o.promo ? info('Промокод', esc(o.promo)) : '')}${o.freeShipping ? info('Доставка', '<span class="badge green">Безкоштовна за промокодом — оформіть доставку без оплати вручну</span>') : ''}<div class="row grand"><span>Разом</span><span>${money(o.total)} ₴</span></div></div>`;
+    }
     // Стан резерву замовлення: active → «Зарезервовано», sold → «Списано зі складу»,
     // returned → «Повернуто на склад» (ручна дія менеджера), інакше → «Без резерву».
     const reservationStateLabel = state => ({ active: 'Зарезервовано', sold: 'Списано зі складу', returned: 'Повернуто на склад' }[String(state || '')] || 'Без резерву');
@@ -1272,20 +1307,16 @@
       const visibleOrderIds = new Set(slice.map(o => o.docId));
       [...selectedOrders].forEach(id => { if (!visibleOrderIds.has(id)) selectedOrders.delete(id) });
       const rows = slice.map(o => {
-        const items = Array.isArray(o.items) ? o.items : [];
-        const qty = items.reduce((s, i) => s + (Number(i.qty) || 0), 0);
-        const subtotal = (Number(o.total) || 0) + (Number(o.discount) || 0);
         const ttn = o.tracking_number || o.ttn;
         const city = o.shipping_city || o.city, point = o.shipping_point || o.branch;
         const statuses = ORDER_STATUSES.includes(o.status) || !o.status ? ORDER_STATUSES : [o.status, ...ORDER_STATUSES];
-        const info = (k, v) => `<div class="row"><span>${k}</span><span>${v}</span></div>`;
         const orderNumber = o.orderNumber || o.id || o.docId;
         return `<div class="order-card">
           <div class="tr order-head">
             <div class="with-thumb"><input type="checkbox" class="order-check" data-order-check="${esc(o.docId)}" aria-label="Вибрати замовлення" ${selectedOrders.has(o.docId) ? 'checked' : ''}>${cell(`<b>${esc(orderNumber)}</b>`, esc(date(o.date || o.createdAt)))}</div>
             ${cell(esc(o.name || 'Без імені'), esc(o.phone || 'Телефон не вказано'))}
             ${cell(esc(o.carrier || '—'), esc([city, point].filter(Boolean).join(', ')))}
-            ${cell(`${money(o.total)} ₴`, esc(payLabel(o.payment)))}
+            ${cell(`<span data-order-total-cell="${esc(o.docId)}">${money(o.total)} ₴</span>`, esc(payLabel(o.payment)))}
             ${cell(`<span data-status-badge class="badge ${groupColor(o.status)}">${esc(o.status || '—')}</span>`, `${ttn ? 'ТТН ' + esc(ttn) : ''}${o.needsAttention ? ' <span class="attention">⚠ Потребує уваги</span>' : ''}`)}
             ${arrow(`data-order-toggle="${esc(o.docId)}"`, 'Відкрити замовлення')}
           </div>
@@ -1297,11 +1328,10 @@
               <select class="order-status" data-order-status="${esc(o.docId)}" hidden>${statuses.map(s => `<option value="${esc(s)}" ${o.status === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
               ${info('Резерв складу', `<span data-resv-wrap="${esc(o.docId)}">${renderResvBadge(o)}</span>`)}
               ${o.site ? info('Сайт', esc(siteLabel(o.site))) : ''}</div>
-            <div class="order-block"><h4>Клієнт</h4>${info('ПІБ', esc(o.name || '—'))}${info('Телефон', o.phone ? `<a href="tel:${esc(String(o.phone).replace(/[^+\d]/g, ''))}">${esc(o.phone)}</a>` : '—')}</div>
+            <div class="order-block"><h4>Клієнт</h4>${info('ПІБ', esc(o.name || '—'))}${info('Телефон', o.phone ? `<a href="tel:${esc(String(o.phone).replace(/[^+\d]/g, ''))}">${esc(o.phone)}</a>` : '—')}${info('Telegram', o.telegram ? `<a href="https://t.me/${esc(String(o.telegram).replace(/^@/, ''))}" target="_blank" rel="noopener noreferrer">${esc(o.telegram)}</a>` : '—')}</div>
             <div class="order-block"><h4>Доставка</h4>${info('Перевізник', esc(o.carrier || '—'))}${info('Місто', esc(city || '—'))}${info('Адреса / відділення', esc(point || '—'))}</div>
             <div class="order-block"><h4>Оплата</h4>${info('Спосіб', esc(payLabel(o.payment)))}${o.payment === 'online' ? info('Оплачено', money(o.paidAmount || 0) + ' ₴ з ' + money(o.total) + ' ₴') : ''}${o.payId ? info('ID оплати', esc(o.payId)) : ''}</div>
-            <div class="order-items"><h4>Товари (${qty} шт)</h4>${items.map(i => `<div class="cart-item">${thumb(i.image || productImageById.get(i.id))}${cell(`<b>${esc(i.name || 'Товар')}</b>`, `${i.sku ? 'Артикул: ' + esc(i.sku) + ' · ' : ''}${Number(i.qty) || 0} × ${money(i.price)} ₴`)}<b>${money((Number(i.qty) || 0) * (Number(i.price) || 0))} ₴</b></div>`).join('') || '<div class="muted">Список товарів порожній</div>'}</div>
-            <div class="order-totals">${info('Сума товарів', money(subtotal) + ' ₴')}${Number(o.discount) > 0 ? info('Знижка' + (o.promo ? ' · ' + esc(o.promo) : ''), '−' + money(o.discount) + ' ₴') : (o.promo ? info('Промокод', esc(o.promo)) : '')}${o.freeShipping ? info('Доставка', '<span class="badge green">Безкоштовна за промокодом — оформіть доставку без оплати вручну</span>') : ''}<div class="row grand"><span>Разом</span><span>${money(o.total)} ₴</span></div></div>
+            <div data-order-items-wrap="${esc(o.docId)}">${orderItemsBlock(o)}${orderTotalsBlock(o)}</div>
             <div class="order-block" data-order-reservations="${esc(o.docId)}" aria-busy="true"><h4>Резерв складу</h4>${skeleton('reservations', 2)}</div>
             <div class="order-block"><h4>Коментар</h4><div class="order-note">${esc(o.note || 'Без коментаря')}</div>
               <label class="check"><input type="checkbox" data-simplified-order="${esc(o.docId)}" ${o.simplifiedOrder === true ? 'checked' : ''}> Спрощене замовлення</label>
@@ -1853,6 +1883,192 @@
       const historyButton = e.target.closest('[data-order-history]'); if (!historyButton) return;
       const order = ordersCache.find(o => o.docId === historyButton.dataset.orderHistory);
       openOrderHistory(historyButton.dataset.orderHistory, order ? (order.orderNumber || order.id || order.docId) : historyButton.dataset.orderHistory);
+    });
+    // ===== Редагування товарів замовлення: додавання/видалення позицій і зміна
+    // к-сті з обов'язковою причиною — дельта фізичного складу рахується так само,
+    // як і при зміні статусу (applyOrderStatus), лише для вже «sold»-резерву;
+    // для активного резерву (active) просто перезаписуємо stockReservations. =====
+    async function applyOrderItemsEdit(orderId, newItems, reason) {
+      const orderRef = doc(db, 'orders', orderId);
+      let result;
+      await runTransaction(db, async transaction => {
+        const orderSnap = await transaction.get(orderRef);
+        if (!orderSnap.exists()) throw new Error('Замовлення не знайдено');
+        const order = orderSnap.data();
+        const stage = order.reservationState || 'none';
+        const oldItems = normalizeOrderItems(order);
+        const newNormalized = newItems.filter(i => i && i.productId && Number(i.qty) > 0).map(i => ({
+          productId: i.productId, qty: Number(i.qty), sku: i.sku || '', name: i.name || '',
+          price: Number(i.price) || 0, image: i.image || ''
+        }));
+        if (!newNormalized.length) throw new Error('У замовленні має лишитись хоча б один товар');
+
+        const productIds = [...new Set([...oldItems.map(i => i.productId), ...newNormalized.map(i => i.productId)])];
+        const reservationRefs = productIds.map(id => reservationRef(orderId, id));
+        const reservationSnaps = reservationRefs.length ? await Promise.all(reservationRefs.map(r => transaction.get(r))) : [];
+        const reservationByProduct = new Map(productIds.map((id, index) => [id, reservationSnaps[index]]));
+        const productRefs = productIds.map(id => doc(db, 'products', id));
+        const productSnaps = productRefs.length ? await Promise.all(productRefs.map(r => transaction.get(r))) : [];
+        const productById = new Map(productSnaps.map(s => [s.id, s]));
+
+        const oldQtyByProduct = new Map(oldItems.map(i => [i.productId, i.qty]));
+        const newQtyByProduct = new Map(newNormalized.map(i => [i.productId, i.qty]));
+        const who = auth.currentUser?.email || 'admin';
+        const negativeStock = [];
+
+        if (stage === 'sold') {
+          productIds.forEach(productId => {
+            const delta = (oldQtyByProduct.get(productId) || 0) - (newQtyByProduct.get(productId) || 0);
+            if (!delta) return;
+            const snap = productById.get(productId);
+            if (!snap || !snap.exists()) return;
+            const data = snap.data(), field = stockFieldOf(data);
+            transaction.update(snap.ref, { [field]: increment(delta) });
+            const resulting = Number(data[field] || 0) + delta;
+            if (resulting < 0) negativeStock.push({ name: data.name || data.title || productId, resultingStock: resulting });
+            const item = newNormalized.find(i => i.productId === productId) || oldItems.find(i => i.productId === productId);
+            transaction.set(doc(collection(db, 'stockMovements')), {
+              orderId, orderNumber: order.orderNumber || order.id || orderId, productId, sku: item?.sku || '',
+              name: data.name || data.title || productId, stockDelta: delta, resultingStock: resulting,
+              action: 'Редагування товарів замовлення', reason, by: who, at: serverTimestamp()
+            });
+          });
+        }
+
+        if (stage === 'active' || stage === 'sold') {
+          productIds.forEach(productId => {
+            const ref = reservationRef(orderId, productId);
+            const qty = newQtyByProduct.get(productId) || 0;
+            const existing = reservationByProduct.get(productId)?.exists() ? reservationByProduct.get(productId).data() : null;
+            if (!qty) { if (existing) transaction.delete(ref); return; }
+            const item = newNormalized.find(i => i.productId === productId);
+            transaction.set(ref, {
+              orderId, productId, sku: item.sku, quantity: qty, status: stage, site: order.site || 'latiao-snack',
+              order: { orderNumber: order.orderNumber || order.id || orderId, name: order.name || '' },
+              updatedAt: serverTimestamp(), ...(existing ? {} : { createdAt: serverTimestamp() })
+            }, { merge: true });
+          });
+        }
+
+        const subtotal = newNormalized.reduce((sum, i) => sum + i.qty * i.price, 0);
+        const discount = Number(order.discount) || 0;
+        const total = Math.max(0, subtotal - discount);
+
+        transaction.update(orderRef, {
+          items: newNormalized.map(i => ({ id: i.productId, sku: i.sku, name: i.name, qty: i.qty, price: i.price, image: i.image })),
+          total, updatedAt: serverTimestamp(),
+          stockWarning: negativeStock.length ? negativeStock.map(n => `${n.name}: залишок ${n.resultingStock}`) : (order.stockWarning || [])
+        });
+        transaction.set(doc(collection(db, 'orders', orderId, 'history')), {
+          summary: `Товари замовлення змінено. Причина: ${reason}`, by: who, source: 'admin', at: serverTimestamp()
+        });
+        result = { total, negativeStock };
+      });
+      return result;
+    }
+    const orderItemsModal = document.querySelector('#orderItemsModal');
+    const orderItemsRowsEl = document.querySelector('#orderItemsRows');
+    const orderItemsTotalsEl = document.querySelector('#orderItemsTotals');
+    const orderItemsAddSelect = document.querySelector('#orderItemsAddSelect');
+    const orderItemsReason = document.querySelector('#orderItemsReason');
+    const orderItemsSave = document.querySelector('#saveOrderItems');
+    const orderItemsMessage = document.querySelector('#orderItemsMessage');
+    let orderItemsOrderId = null;
+    let orderItemsDraft = [];
+    let orderItemsOrder = null;
+    function syncOrderItemsLock() {
+      orderItemsSave.disabled = !(orderItemsReason.value.trim().length > 0 && orderItemsDraft.length > 0);
+    }
+    orderItemsReason.addEventListener('input', syncOrderItemsLock);
+    function renderOrderItemsDraft() {
+      orderItemsRowsEl.innerHTML = orderItemsDraft.length ? orderItemsDraft.map((item, index) => `
+        <div class="cart-item">
+          ${thumb(item.image || productImageById.get(item.productId))}
+          ${cell(`<b>${esc(item.name || 'Товар')}</b>`, item.sku ? 'Артикул: ' + esc(item.sku) : '')}
+          <div class="qty-stepper">
+            <button type="button" class="btn btn-sm" data-qty-dec="${index}">−</button>
+            <input type="number" min="1" step="1" value="${item.qty}" data-qty-input="${index}">
+            <button type="button" class="btn btn-sm" data-qty-inc="${index}">+</button>
+          </div>
+          <b>${money(item.qty * item.price)} ₴</b>
+          <button type="button" class="btn btn-sm btn-danger" data-remove-item="${index}">Видалити</button>
+        </div>`).join('') : '<div class="muted">Товарів не лишилось — додайте хоча б один нижче</div>';
+      const subtotal = orderItemsDraft.reduce((sum, i) => sum + i.qty * i.price, 0);
+      const discount = Number(orderItemsOrder?.discount) || 0;
+      const total = Math.max(0, subtotal - discount);
+      orderItemsTotalsEl.innerHTML = `${info('Сума товарів', money(subtotal) + ' ₴')}${discount > 0 ? info('Знижка', '−' + money(discount) + ' ₴') : ''}<div class="row grand"><span>Разом</span><span>${money(total)} ₴</span></div>`;
+      syncOrderItemsLock();
+    }
+    async function openOrderItemsEdit(orderId) {
+      const order = ordersCache.find(o => o.docId === orderId);
+      if (!order) return;
+      orderItemsOrderId = orderId;
+      orderItemsOrder = order;
+      orderItemsDraft = normalizeOrderItems(order).map(i => {
+        const source = (Array.isArray(order.items) ? order.items : []).find(raw => raw.id === i.productId) || {};
+        return { productId: i.productId, qty: i.qty, sku: i.sku, name: i.name, price: Number(source.price) || 0, image: source.image || '' };
+      });
+      orderItemsReason.value = '';
+      orderItemsMessage.textContent = '';
+      orderItemsMessage.className = 'message';
+      orderItemsModal.hidden = false;
+      renderOrderItemsDraft();
+      if (!productsCache.length) await loadProducts();
+      orderItemsAddSelect.innerHTML = productsCache.map(p => `<option value="${esc(p.id)}">${esc(p.name)}${p.article ? ' (' + esc(p.article) + ')' : ''}</option>`).join('');
+    }
+    orderItemsRowsEl.addEventListener('click', e => {
+      const dec = e.target.closest('[data-qty-dec]');
+      const inc = e.target.closest('[data-qty-inc]');
+      const remove = e.target.closest('[data-remove-item]');
+      if (dec) { const i = Number(dec.dataset.qtyDec); orderItemsDraft[i].qty = Math.max(1, orderItemsDraft[i].qty - 1); renderOrderItemsDraft(); }
+      else if (inc) { const i = Number(inc.dataset.qtyInc); orderItemsDraft[i].qty += 1; renderOrderItemsDraft(); }
+      else if (remove) { const i = Number(remove.dataset.removeItem); orderItemsDraft.splice(i, 1); renderOrderItemsDraft(); }
+    });
+    orderItemsRowsEl.addEventListener('change', e => {
+      const input = e.target.closest('[data-qty-input]'); if (!input) return;
+      const i = Number(input.dataset.qtyInput);
+      orderItemsDraft[i].qty = Math.max(1, Math.round(Number(input.value) || 1));
+      renderOrderItemsDraft();
+    });
+    document.querySelector('#orderItemsAddBtn').addEventListener('click', () => {
+      const productId = orderItemsAddSelect.value; if (!productId) return;
+      const product = productsCache.find(p => p.id === productId); if (!product) return;
+      const existing = orderItemsDraft.find(i => i.productId === productId);
+      if (existing) existing.qty += 1;
+      else orderItemsDraft.push({ productId, qty: 1, sku: product.article || '', name: product.name, price: Number(product.price) || 0, image: product.image || '' });
+      renderOrderItemsDraft();
+    });
+    document.querySelector('#cancelOrderItems').addEventListener('click', () => orderItemsModal.hidden = true);
+    document.querySelector('#closeOrderItems').addEventListener('click', () => orderItemsModal.hidden = true);
+    orderItemsModal.addEventListener('click', e => { if (e.target === orderItemsModal) orderItemsModal.hidden = true });
+    orderItemsSave.addEventListener('click', async () => {
+      const reason = orderItemsReason.value.trim();
+      if (!reason || !orderItemsDraft.length) return;
+      orderItemsSave.disabled = true; orderItemsSave.textContent = 'Збереження…';
+      try {
+        const saved = await applyOrderItemsEdit(orderItemsOrderId, orderItemsDraft, reason);
+        const order = ordersCache.find(o => o.docId === orderItemsOrderId);
+        if (order) {
+          order.items = orderItemsDraft.map(i => ({ id: i.productId, sku: i.sku, name: i.name, qty: i.qty, price: i.price, image: i.image }));
+          order.total = saved.total;
+          if (saved.negativeStock && saved.negativeStock.length) order.stockWarning = saved.negativeStock.map(i => `${i.name}: залишок ${i.resultingStock}`);
+          const wrap = ordersRoot.querySelector(`[data-order-items-wrap="${order.docId}"]`);
+          if (wrap) wrap.innerHTML = orderItemsBlock(order) + orderTotalsBlock(order);
+          const totalCell = ordersRoot.querySelector(`[data-order-total-cell="${order.docId}"]`);
+          if (totalCell) totalCell.textContent = `${money(order.total)} ₴`;
+          if (saved.negativeStock && saved.negativeStock.length) alert('Залишок пішов у мінус: ' + saved.negativeStock.map(i => `${i.name} (${i.resultingStock})`).join(', '));
+        }
+        orderItemsModal.hidden = true;
+      } catch (error) {
+        orderItemsMessage.className = 'message err';
+        orderItemsMessage.textContent = error.message;
+      } finally {
+        orderItemsSave.disabled = false; orderItemsSave.textContent = 'Зберегти';
+      }
+    });
+    ordersRoot.addEventListener('click', e => {
+      const editButton = e.target.closest('[data-edit-items]'); if (!editButton) return;
+      openOrderItemsEdit(editButton.dataset.editItems);
     });
     // ===== Звірка складу: замовлення, де зміна статусу торкнулась би фізичного
     // залишку, чекають тут підтвердження, а не змінюють склад заднім числом самі. =====
