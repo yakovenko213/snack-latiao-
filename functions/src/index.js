@@ -10,9 +10,17 @@ const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { monoToken, monoWebhookSecret, novaPoshtaApiKey, values } = require('./config');
 const { MonoClient, MonoError } = require('./mono');
 const { NovaPoshtaError, searchCities, searchWarehouses, trackDocument } = require('./novaposhta');
-const { calculateOrder } = require('./pricing');
+const { calculateOrder, checkPromoUsage } = require('./pricing');
 const { createPayment, safePayment, syncPaymentStatus } = require('./payments');
 const { applyStockForStatus } = require('./stock');
+const {
+  DEFAULT_SETTINGS: CASHBACK_DEFAULT_SETTINGS,
+  NEGATIVE_STATUS_PATTERN: CASHBACK_NEGATIVE_STATUS_PATTERN,
+  clientKeyFromPhone,
+  tierFor,
+  activePromoRate,
+  accrualAmount
+} = require('./cashback');
 
 initializeApp();
 const db = getFirestore();
@@ -34,6 +42,8 @@ function errorCode(error) {
     PRODUCT_UNAVAILABLE: [409, 'Один із товарів більше недоступний.'],
     PRODUCT_VARIANT_UNAVAILABLE: [409, 'Обране фасування більше недоступне.'],
     ORDER_MINIMUM: [409, 'Сума замовлення менша за мінімальну.'],
+    PROMO_MIN_ORDER: [409, 'Сума замовлення менша за мінімальну для цього промокоду.'],
+    PROMO_LIMIT_REACHED: [409, 'Ліміт використань цього промокоду вичерпано.'],
     ORDER_NOT_FOUND: [404, 'Замовлення не знайдено.'],
     ORDER_FORBIDDEN: [403, 'Немає доступу до цього замовлення.'],
     ORDER_ALREADY_PAID: [409, 'Замовлення вже оплачено.'],
@@ -150,7 +160,7 @@ async function createOrder(request, response, uid) {
     logger.info('Checkout order idempotency hit', { orderId: id });
     return json(response, 200, orderSummary(existing));
   }
-  const pricing = await calculateOrder(db, request.body.items, request.body.promoCode);
+  const pricing = await calculateOrder(db, request.body.items, request.body.promoCode, input.contact.phone);
   const orderNumber = id.slice(0, 8).toUpperCase();
   const order = {
     id,
@@ -166,10 +176,12 @@ async function createOrder(request, response, uid) {
     totalCents: pricing.total,
     paidAmountCents: 0,
     promoCode: String(request.body.promoCode || '').trim().toUpperCase(),
+    freeShipping: !!(pricing.promo && pricing.promo.freeShipping),
     status: input.paymentMethod === 'cod' ? 'cod_confirmed' : 'awaiting_payment',
     createdAt: FieldValue.serverTimestamp(),
     updatedAt: FieldValue.serverTimestamp()
   };
+
   const mirrorOrder = {
     id,
     orderNumber,
@@ -204,11 +216,29 @@ async function createOrder(request, response, uid) {
     total: pricing.total / 100,
     promo: order.promoCode,
     discount: pricing.discount / 100,
+    freeShipping: order.freeShipping,
     createdAt: FieldValue.serverTimestamp()
   };
   const stockItems = mirrorOrder.items.map((item) => ({ productId: item.id, qty: item.qty, sku: item.sku }));
   try {
     await db.runTransaction(async (transaction) => {
+      // Промокод перевірявся й рахувався нетранзакційно вище (calculateOrder) —
+      // тут лише авторитетна повторна перевірка ліміту і атомарний інкремент
+      // лічильників, щоб паралельні замовлення не "проскочили" понад ліміт.
+      // Усі читання (мої й ті, що всередині applyStockForStatus) мають
+      // відбутися до будь-якого запису в цій транзакції.
+      let promoRef = null;
+      let usageRef = null;
+      let phoneKey = '';
+      let promoSnapshot = null;
+      let usageSnapshot = null;
+      if (pricing.promo) {
+        promoRef = db.collection('promoCodes').doc(pricing.promo.code);
+        phoneKey = clientKeyFromPhone(input.contact.phone);
+        usageRef = phoneKey ? db.collection('promoUsage').doc(pricing.promo.code + '_' + phoneKey) : null;
+        promoSnapshot = await transaction.get(promoRef);
+        usageSnapshot = usageRef ? await transaction.get(usageRef) : null;
+      }
       const stock = await applyStockForStatus(transaction, db, {
         orderId: id,
         orderNumber,
@@ -218,6 +248,21 @@ async function createOrder(request, response, uid) {
         actor: 'order:cod'
       });
       mirrorOrder.reservationState = stock.stage;
+      if (pricing.promo) {
+        if (!promoSnapshot.exists || promoSnapshot.data().active === false) throw new Error('INVALID_PROMO');
+        const promoData = promoSnapshot.data();
+        checkPromoUsage(promoData, promoData.usedCount, usageSnapshot && usageSnapshot.exists ? usageSnapshot.data().count : 0);
+        transaction.update(promoRef, { usedCount: FieldValue.increment(1) });
+        if (usageRef) {
+          transaction.set(usageRef, {
+            code: pricing.promo.code,
+            phoneKey,
+            phone: input.contact.phone,
+            count: FieldValue.increment(1),
+            lastUsedAt: FieldValue.serverTimestamp()
+          }, { merge: true });
+        }
+      }
       transaction.create(db.collection('checkoutOrders').doc(id), order);
       transaction.create(db.collection('orders').doc(id), mirrorOrder);
     });
@@ -325,6 +370,91 @@ async function deleteOrder(request, response, auth) {
   json(response, 200, { ok: true });
 }
 
+// Автонарахування кешбеку при переведенні замовлення у «Виконане» — працює
+// однаково для цього (авто-НП) і для ручної зміни статусу в адмін-панелі
+// (дубльована та сама логіка в admin.html, як stock.js/admin.html для складу).
+// Ідемпотентне: прапорець cashbackAccrued на замовленні не дає нарахувати двічі.
+async function accrueCashback(db, order, orderId, actor) {
+  if (order.cashbackAccrued) return;
+  const clientKey = clientKeyFromPhone(order.phone);
+  if (!clientKey) return;
+  const redeemed = Number(order.cashbackRedeemed) || 0;
+  const netBase = Math.max(0, (Number(order.total) || 0) - redeemed);
+
+  const [settingsSnap, historySnap] = await Promise.all([
+    db.collection('cashbackSettings').doc('global').get(),
+    db.collection('orders').where('phone', '==', order.phone).get()
+  ]);
+  const settings = { ...CASHBACK_DEFAULT_SETTINGS, ...(settingsSnap.exists ? settingsSnap.data() : {}) };
+  const since = Date.now() - 365 * 86400000;
+  const purchaseSum12m = historySnap.docs.reduce((sum, doc) => {
+    const data = doc.data();
+    const whenRaw = data.date || data.createdAt;
+    const when = whenRaw && whenRaw.toDate ? whenRaw.toDate() : whenRaw ? new Date(whenRaw) : null;
+    if (!when || when.getTime() < since) return sum;
+    if (CASHBACK_NEGATIVE_STATUS_PATTERN.test(String(data.status || ''))) return sum;
+    return sum + (Number(data.total) || 0);
+  }, 0);
+  const tier = tierFor(settings.tiers, purchaseSum12m);
+  const promoRate = activePromoRate(settings, new Date());
+  const rate = promoRate != null ? promoRate : Number(tier.rate) || 0;
+  const rawAmount = accrualAmount(netBase, rate, settings.maxAccrualPerOrder);
+
+  const orderRef = db.collection('orders').doc(orderId);
+  const clientRef = db.collection('cashbackClients').doc(clientKey);
+  await db.runTransaction(async (transaction) => {
+    const activeLotsQuery = db.collection('cashbackLots').where('clientKey', '==', clientKey).where('status', '==', 'active');
+    const [orderSnap, clientSnap, activeLotsSnap] = await Promise.all([
+      transaction.get(orderRef),
+      transaction.get(clientRef),
+      transaction.get(activeLotsQuery)
+    ]);
+    if (!orderSnap.exists || orderSnap.data().cashbackAccrued) return;
+    const client = clientSnap.exists ? clientSnap.data() : { balanceActive: 0, balancePending: 0, debt: 0 };
+    const debt = Number(client.debt) || 0;
+    let amount = rawAmount;
+    let debtOffset = 0;
+    if (debt > 0 && amount > 0) { debtOffset = Math.min(debt, amount); amount -= debtOffset; }
+
+    const now = new Date();
+    const lotRef = db.collection('cashbackLots').doc();
+    if (amount > 0) {
+      const activatesAt = new Date(now.getTime() + (Number(settings.activationDays) || 7) * 86400000).toISOString();
+      transaction.set(lotRef, {
+        clientKey, phone: order.phone, name: order.name || '',
+        orderId, orderNumber: order.orderNumber || order.id || orderId,
+        amountOriginal: amount, remaining: amount, status: 'pending', rate,
+        source: 'order', accruedAt: now.toISOString(), activatesAt, expiresAt: null, test: false, by: actor
+      });
+      transaction.set(db.collection('cashbackLedger').doc(), {
+        clientKey, phone: order.phone, name: order.name || '', type: 'accrual', amount,
+        orderId, orderNumber: order.orderNumber || order.id || orderId,
+        statusLabel: 'Очікує', comment: '', by: actor, at: FieldValue.serverTimestamp(), test: false, lotId: lotRef.id
+      });
+      // Нова викуплена покупка поновлює строк дії всього активного залишку клієнта.
+      const newExpiry = new Date(now.getTime() + (Number(settings.expiryDays) || 90) * 86400000).toISOString();
+      activeLotsSnap.docs.forEach((doc) => transaction.update(doc.ref, { expiresAt: newExpiry }));
+    }
+    if (debtOffset > 0) {
+      transaction.set(db.collection('cashbackLedger').doc(), {
+        clientKey, phone: order.phone, name: order.name || '', type: 'debt_offset', amount: debtOffset,
+        orderId, orderNumber: order.orderNumber || order.id || orderId,
+        statusLabel: 'Погашення боргу', comment: '', by: actor, at: FieldValue.serverTimestamp(), test: false
+      });
+    }
+    transaction.set(clientRef, {
+      clientKey, phone: order.phone, name: order.name || '',
+      balanceActive: Number(client.balanceActive) || 0,
+      balancePending: (Number(client.balancePending) || 0) + amount,
+      debt: Math.max(0, debt - debtOffset),
+      updatedAt: FieldValue.serverTimestamp()
+    }, { merge: true });
+    transaction.set(orderRef, {
+      cashbackAccrued: true, cashbackAccrualAmount: amount, cashbackLotId: amount > 0 ? lotRef.id : ''
+    }, { merge: true });
+  });
+}
+
 const NOVA_POSHTA_CARRIER_PATTERN = /нова\s*пошта|novaposhta|nova\s*poshta/i;
 
 // Тягне актуальний статус ТТН у Новій Пошті й, коли посилку фактично вручено
@@ -378,6 +508,11 @@ async function syncOrderTracking(db, config, orderId, actor) {
       updatedAt: FieldValue.serverTimestamp()
     });
   });
+  try {
+    await accrueCashback(db, { ...order, cashbackRedeemed: order.cashbackRedeemed }, orderId, actor);
+  } catch (error) {
+    logger.error('Cashback accrual failed after Nova Poshta auto-complete', { orderId, message: error.message });
+  }
   logger.info('Order auto-completed from Nova Poshta tracking', { orderId, trackingNumber });
   return { ...info, autoCompleted: true };
 }

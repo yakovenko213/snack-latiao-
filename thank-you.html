@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Дякуємо за замовлення — Latiao Snack</title>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="is-co">
+<div style="background:#fff;color:#111;font-family:Onest,sans-serif">
+<div style="background:#C4321C;color:#fff;text-align:center;padding:12px 16px;font-weight:500">Безкоштовна доставка від 1 100 грн</div>
+<header class="top" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;padding:22px 5%">
+<div style="font-weight:800;font-size:26px;letter-spacing:-.5px">latiao snack</div>
+<button type="button" class="burger" aria-label="Меню" aria-expanded="false" aria-controls="menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button><nav id="menu" style="display:flex;gap:30px;flex-wrap:wrap;font-weight:500"><a href="index.html#cat" style="text-decoration:none;padding:12px 0">Усі снеки</a><a href="index.html#set" style="text-decoration:none;padding:12px 0">Набір новачка</a><a href="index.html#about" style="text-decoration:none;padding:12px 0">Про нас</a><a href="index.html#reviews" style="text-decoration:none;padding:12px 0">Відгуки</a><a href="index.html#faq" style="text-decoration:none;padding:12px 0">Питання</a></nav><button type="button" class="cartbtn" aria-label="Відкрити кошик"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2L5 8z"></path><path d="M9 10V7a3 3 0 0 1 6 0v3"></path></svg><span id="count" hidden>0</span></button>
+</header>
+<div class="co">
+<div class="co__done ty">
+<div class="ty__head">
+<div class="ty__ok"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7"></path></svg></div>
+<h2 tabindex="-1">Дякуємо за замовлення!</h2>
+<p class="ty__lead"></p>
+<button type="button" class="ty__copy"><span class="ty__num"></span><span class="ty__copytext" role="status">Копіювати</span></button>
+<p class="ty__test">Це тестова сторінка: замовлення нікуди не надіслане й оплата не списана.</p>
+</div>
+<div class="ty__card ty__next"><h3>Що буде далі</h3><ol class="ty__steps"></ol></div>
+<div class="ty__cb"><div><span>Кешбек за це замовлення</span><p>Нарахуємо, коли отримаєте й оплатите посилку</p></div><b></b></div>
+<div class="ty__grid">
+<div class="ty__card"><h3>Ваші снеки</h3><ul class="ty__items"></ul><dl class="ty__totals"></dl></div>
+<div class="ty__side">
+<div class="ty__card"><h3>Отримувач</h3><dl class="ty__person"></dl></div>
+<div class="ty__card"><h3>Доставка та оплата</h3><dl class="ty__ship"></dl></div>
+</div>
+</div>
+<div class="ty__actions"><a class="ty__home" href="index.html#cat">Повернутися до покупок</a><button type="button" class="ty__help" data-info="order">Де моє замовлення</button></div>
+</div>
+</div>
+<footer class="ft">
+<a class="ft__cta" href="index.html#cat">До каталогу</a>
+<nav class="ft__nav" aria-label="Інформація"><button type="button" data-info="order">Де моє замовлення</button><button type="button" data-info="cashback">Кешбек</button><button type="button" data-info="balance">Мій баланс</button><button type="button" data-info="delivery">Доставка та оплата</button><button type="button" data-info="returns">Обмін і повернення</button><button type="button" data-info="garant">Гарантія повернення</button><button type="button" data-info="offer">Публічна оферта</button><button type="button" data-info="privacy">Політика конфіденційності</button><button type="button" data-info="contacts">Контакти</button><a href="index.html#reviews">Відгуки</a><a href="index.html#about">Про нас</a></nav>
+<ul class="ft__pay" aria-label="Способи оплати"><li>Visa</li><li>Mastercard</li><li>Apple Pay</li><li>Google Pay</li><li>При отриманні</li></ul>
+<ul class="ft__pay ft__ship" aria-label="Способи доставки"><li>Нова пошта</li><li>Укрпошта</li></ul>
+<p class="ft__brand">© 2026 Latiao Snack</p>
+<p class="ft__req">ФОП [ПРІЗВИЩЕ ІМʼЯ ПО БАТЬКОВІ] · РНОКПП [НОМЕР]<br> Україна, [МІСТО, АДРЕСА]<br> [EMAIL]</p>
+</footer>
+<dialog class="info" aria-labelledby="infoTitle"><div class="info__head"><h2 id="infoTitle"></h2><button type="button" class="info__x" aria-label="Закрити"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div><div class="info__body"></div><div class="info__foot"><button type="button" class="info__ok">Зрозуміло</button></div></dialog>
+<template id="i-order"><h3>Де моє замовлення</h3><p>Напишіть нам на [EMAIL] і вкажіть номер замовлення та номер телефону. Ми надішлемо номер ТТН, щоб ви могли відстежити посилку.</p></template>
+<template id="i-delivery"><h3>Доставка та оплата</h3><p>Відправляємо Новою поштою або Укрпоштою. Мінімальна сума замовлення 100 грн. Доставка безкоштовна від 1 100 грн, в інших випадках оплачується за тарифами перевізника.</p><p>Нова пошта: оплата онлайн або при отриманні. Укрпошта: тільки оплата онлайн.</p></template>
+<template id="i-cashback"><h3>Умови кешбеку</h3><div class="cbm">
+<div class="cbm__hero"><b><span data-cb-rate></span>%</b><span>від вартості товарів повертаємо бонусами</span></div>
+<dl>
+<div><dt>Як рахуємо</dt><dd>Від суми товарів після знижок, без доставки. Округлюємо вниз до цілої гривні.</dd></div>
+<div><dt>Коли нараховуємо</dt><dd>Після того, як ви отримали й оплатили посилку. Бонуси прив’язані до вашого номера телефону.</dd></div>
+<div><dt>Як витратити</dt><dd>Під час оформлення підтвердьте номер телефону й увімкніть «Списати кешбек». 1 бонус = 1 грн.</dd></div>
+<div><dt>Винятки</dt><dd>За скасовані чи не отримані замовлення кешбек не нараховується. Бонуси не обмінюються на гроші.</dd></div>
+</dl>
+</div></template>
+<template id="i-balance"><h3>Мій кешбек</h3><div class="w w--dialog"></div></template>
+<template id="i-garant"><h3>Гарантія «Не сподобалось»</h3><div class="cbm">
+<div class="cbm__hero"><span>Спробували латяо, а смак не ваш? Повернемо гроші за пачку.</span></div>
+<dl>
+<div><dt>На що діє</dt><dd>Перше замовлення, по одній пачці кожного смаку латяо.</dd></div>
+<div><dt>Коли звернутися</dt><dd>Протягом 3 днів після отримання посилки.</dd></div>
+<div><dt>Що надіслати</dt><dd>У Telegram: номер замовлення та фото відкритої пачки, у якій залишилася щонайменше половина.</dd></div>
+<div><dt>Як повертаємо</dt><dd>Вартість пачки, сплачену грошима, на картку протягом 7 днів. Доставка не повертається. Пачку надсилати назад не треба.</dd></div>
+<div><dt>Кешбек</dt><dd>За повернену пачку не нараховується, а списаний на неї повертається на баланс.</dd></div>
+<div><dt>Ваші права</dt><dd>Це наша добровільна гарантія. Вона не обмежує ваші права щодо неякісного товару.</dd></div>
+</dl>
+</div></template>
+<template id="i-returns"><h3>Обмін і повернення</h3><p>Харчові продукти належної якості обміну та поверненню не підлягають. Виняток: наша добровільна гарантія «Не сподобалось» на латяо в першому замовленні.</p><p>Якщо товар пошкоджений, прострочений або не той, що ви замовляли, напишіть на [EMAIL] і додайте фото. Замінимо товар або повернемо кошти.</p><p>Це не обмежує ваші права за Законом України «Про захист прав споживачів».</p></template>
+<template id="i-offer"><h3>Публічна оферта</h3><p>[ТЕКСТ ПУБЛІЧНОЇ ОФЕРТИ]</p></template>
+<template id="i-privacy"><h3>Політика конфіденційності</h3><p>Для оформлення й доставки замовлення ми отримуємо ПІБ, номер телефону, нік у Telegram (якщо вказано), адресу доставки та коментар. Дані передаємо лише тим, хто потрібен для виконання замовлення: перевізнику та платіжному сервісу.</p><p>Щоб переглянути, виправити чи видалити свої дані, напишіть на [EMAIL].</p></template>
+<template id="i-contacts"><h3>Контакти</h3><p>Email: [EMAIL]<br>Адреса: Україна, [МІСТО, АДРЕСА]<br>ФОП [ПРІЗВИЩЕ ІМʼЯ ПО БАТЬКОВІ]</p></template>
+</div>
+<button type="button" class="bar" hidden><span>У кошику: <b id="barcount">0</b></span><span>Відкрити кошик</span></button>
+<dialog class="cart" aria-labelledby="cart-title">
+<div class="cart__head"><h2 id="cart-title">Кошик</h2><button type="button" class="cart__x" aria-label="Закрити кошик"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<div class="cart__ship" hidden><p></p><div class="cart__track"><i></i></div></div>
+<ul class="cart__list"></ul>
+<div class="cart__empty"><p>Тут поки порожньо.</p><button type="button" class="cart__go">Обрати снеки</button></div>
+<div class="cart__foot"><p class="cart__min" hidden></p><div class="cart__off" hidden><span>Знижка за набір</span><span><s></s> <b></b></span></div><div class="cart__sum"><span>Разом</span><b></b></div><div class="cb cart__cb"><span class="cb__ico" aria-hidden="true">₴</span><p></p><button type="button" class="cb__more" data-info="cashback">Умови</button></div><a class="cart__pay" href="checkout.html">Оформити замовлення</a></div>
+</dialog>
+<script>window.LATIAO_NEXT = ['js/cart.js', 'js/thank-you-page.js'];</script>
+<script type="module" src="js/catalog-data.js"></script>
+</body>
+</html>

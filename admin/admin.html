@@ -65,6 +65,10 @@
         <button onclick="selectSection(this,'Промо-коди')"><b class="icon"><svg viewBox="0 0 24 24">
               <path d="M4 7h16v4a2 2 0 000 4v3H4v-3a2 2 0 000-4zM9 15l6-6" />
             </svg></b><span>Промо-коди</span></button>
+        <button onclick="selectSection(this,'Кешбек')"><b class="icon"><svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9.5 9.5h.01M14.5 14.5h.01M15 9l-6 6" />
+            </svg></b><span>Кешбек</span></button>
         <button onclick="selectSection(this,'Покинуті кошики')"><b class="icon"><svg viewBox="0 0 24 24">
               <path d="M3 3h2l2.4 12.4A2 2 0 009.4 17h8.9a2 2 0 002-1.6L22 7H6" />
               <circle cx="9.5" cy="20" r="1.4" />
@@ -90,7 +94,7 @@
         <div class="chips" id="chips"></div>
       </header>
       <p class="note" id="stockNote" hidden>Доступно = Залишок − Резерв. Резерв тримається, доки замовлення не відправлять (тоді залишок списується) або не скасують (тоді резерв знімається). Списане після відправки товар повертається на склад лише вручну.</p>
-      <section id="productsSection">
+      <section id="productsSection" data-paged-list="products">
         <div class="toolbar"><span class="count" id="productCount">Завантаження…</span>
           <div><span class="toolbar-sync" id="syncWrap"><button type="button" id="syncImages">Підставити фото з
                 замовлень</button> </span><button type="button" id="refresh">Оновити</button> <button type="button" data-select="productsSection">Вибрати кілька</button> <button type="button"
@@ -109,12 +113,10 @@
             id="addCategory">+ Створити категорію</button></div>
         <div id="categories" class="products" aria-live="polite"></div>
       </section>
-      <section id="stockSection" hidden>
+      <section id="stockSection" hidden data-paged-list="stock">
         <div class="toolbar"><span class="count" id="stockCount">Завантаження…</span>
           <div><button type="button" id="syncKeycrm">Оновити залишки</button> <button type="button" id="stockLogBtn"
               class="btn btn-secondary">Журнал рухів</button></div>
-          <div class="pager"><button type="button" id="stockPrev">← Назад</button><span id="stockPage"
-              class="muted"></span><button type="button" id="stockNext">Далі →</button></div>
         </div>
         <div class="cart-summary" id="stockSummary" hidden>
           <div class="summary-card"><div class="muted">Всього на складі, шт.</div><b id="stockSumTotal">0</b></div>
@@ -125,27 +127,105 @@
         <div id="stockMismatches" class="stock-mismatches" hidden></div>
         <div id="stockList" aria-live="polite"></div>
       </section>
-      <section id="abandonedSection" hidden>
+      <section id="abandonedSection" hidden data-paged-list="abandoned">
         <div class="toolbar"><span class="count" id="abandonedCount">Завантаження…</span>
-          <div><button type="button" id="abandonedRefresh" class="btn btn-secondary">Оновити</button></div>
+          <div><button type="button" id="abandonedRefresh" class="btn btn-secondary">Оновити</button> <button type="button" id="abandonedSelectBtn" class="btn" data-select="abandonedSection">Вибрати кілька</button></div>
         </div>
         <div id="abandonedSummary" class="cart-summary" hidden>
           <div class="summary-card"><div class="muted">Покинуті кошики</div><b id="sumCarts">0</b></div>
           <div class="summary-card"><div class="muted">Товарів у кошиках</div><b id="sumItems">0</b></div>
           <div class="summary-card"><div class="muted">Сума в кошиках</div><b id="sumTotal">0 ₴</b></div>
         </div>
+        <div class="bulk-bar" id="abandonedBulkBar"><label class="check"><input type="checkbox" id="selectAllAbandoned">
+            Вибрати показані</label><span class="sel-count" id="abandonedBulkCount"></span><span class="bulk-actions"
+            id="abandonedBulkActions" hidden><button type="button" class="btn btn-danger" id="abandonedBulkDelete">Видалити
+              вибрані</button><button type="button" class="btn btn-secondary" id="abandonedBulkClear">Зняти
+              виділення</button></span></div>
         <div id="abandonedList" class="abandoned-list" aria-live="polite"></div>
       </section>
-      <section id="clientsSection" hidden>
+      <section id="clientsSection" hidden data-paged-list="clients">
         <div class="toolbar"><span class="count" id="clientsCount">Завантаження…</span><button type="button" id="clientsRefresh">Оновити</button></div>
         <div id="clientsList" aria-live="polite"></div>
       </section>
       <section id="promoSection" hidden>
-        <div class="toolbar"><span class="count" id="promoCount">Завантаження…</span><button type="button" id="promoRefresh">Оновити</button></div>
-        <p class="note">Тут промокоди, які вже є в замовленнях.</p>
-        <div id="promoList" aria-live="polite"></div>
+        <div class="toolbar"><span class="count" id="promoCodesCount">Завантаження…</span><button type="button" id="addPromoCode" style="display:none">+ Новий промокод</button></div>
+        <div id="promoCodesList" data-paged-list="promoCodes" aria-live="polite"></div>
+        <details style="margin-top:20px">
+          <summary class="muted" style="cursor:pointer">Промокоди в історії замовлень</summary>
+          <div class="toolbar"><span class="count" id="promoCount">Завантаження…</span><button type="button" id="promoRefresh">Оновити</button></div>
+          <div id="promoList" aria-live="polite"></div>
+        </details>
       </section>
-      <section id="ordersSection" hidden>
+      <section id="cashbackSection" hidden>
+        <div class="cart-summary" id="cashbackTiles">
+          <div class="summary-card"><div class="muted">Активні бонуси (усі клієнти)</div><b id="cbActiveTotal">0</b></div>
+          <div class="summary-card"><div class="muted">Бонуси в очікуванні</div><b id="cbPendingTotal">0</b></div>
+          <div class="summary-card"><div class="muted">Нараховано за місяць</div><b id="cbAccruedMonth">0</b></div>
+          <div class="summary-card"><div class="muted">Списано за місяць</div><b id="cbRedeemedMonth">0</b></div>
+        </div>
+        <div class="chips" id="cashbackTabs">
+          <button type="button" data-cashback-tab="clients" class="active">Клієнти</button>
+          <button type="button" data-cashback-tab="history">Історія</button>
+          <button type="button" data-cashback-tab="settings">Налаштування</button>
+        </div>
+        <div id="cashbackClientsTab">
+          <div class="toolbar"><span class="count" id="cashbackClientsCount">Завантаження…</span>
+            <div><button type="button" id="cashbackClientsRefresh" class="btn btn-secondary">Оновити</button></div>
+          </div>
+          <div id="cashbackClientsList" data-paged-list="cashbackClients" aria-live="polite"></div>
+        </div>
+        <div id="cashbackHistoryTab" hidden>
+          <div class="toolbar"><span class="count" id="cashbackHistoryCount">Завантаження…</span>
+            <div><button type="button" id="cashbackHistoryRefresh" class="btn btn-secondary">Оновити</button></div>
+          </div>
+          <div class="form-grid" style="margin-bottom:16px">
+            <div class="field"><label>Тип операції</label><select id="cashbackHistoryType">
+                <option value="">Всі типи</option>
+                <option value="accrual">Нарахування</option>
+                <option value="manual_accrual">Ручне нарахування</option>
+                <option value="redeem">Списання</option>
+                <option value="manual_redeem">Ручне списання</option>
+                <option value="cancel_reverse">Анулювання</option>
+                <option value="refund_reverse">Повернення</option>
+                <option value="activate">Активація</option>
+                <option value="expire">Згорання</option>
+                <option value="debt_offset">Погашення боргу</option>
+              </select></div>
+            <div class="field"><label>Клієнт або № замовлення</label><input type="search" id="cashbackHistorySearch" placeholder="Пошук"></div>
+            <div class="field"><label>З дати</label><input type="date" id="cashbackHistoryFrom"></div>
+            <div class="field"><label>До дати</label><input type="date" id="cashbackHistoryTo"></div>
+          </div>
+          <div id="cashbackHistoryList" aria-live="polite"></div>
+        </div>
+        <div id="cashbackSettingsTab" hidden>
+          <div class="settings-card" style="max-width:880px">
+            <h2>Рівні та ставки</h2>
+            <div id="cashbackTiersFields"></div>
+            <div class="form-grid">
+              <div class="field full"><label class="check"><input id="cbPromoEnabled" type="checkbox"> Акційна ставка увімкнена (до 7 днів, замінює ставку рівня)</label></div>
+              <div class="field"><label for="cbPromoRate">Акційна ставка, %</label><input id="cbPromoRate" type="number" min="0" max="100" step="0.1"></div>
+              <div class="field"><label for="cbRedeemMinOrder">Мін. сума замовлення для списання, грн</label><input id="cbRedeemMinOrder" type="number" min="0" step="1"></div>
+              <div class="field"><label for="cbPromoStart">Початок акції</label><input id="cbPromoStart" type="date"></div>
+              <div class="field"><label for="cbPromoEnd">Кінець акції</label><input id="cbPromoEnd" type="date"></div>
+              <div class="field"><label for="cbMaxPerOrder">Максимум нарахування за замовлення, бонусів</label><input id="cbMaxPerOrder" type="number" min="0" step="1"></div>
+              <div class="field"><label for="cbRedeemMaxPercent">Максимум списання, % вартості товарів</label><input id="cbRedeemMaxPercent" type="number" min="0" max="100" step="1"></div>
+              <div class="field"><label for="cbActivationDays">Активація, днів після отримання</label><input id="cbActivationDays" type="number" min="0" step="1"></div>
+              <div class="field"><label for="cbExpiryDays">Строк дії активних бонусів, днів</label><input id="cbExpiryDays" type="number" min="0" step="1"></div>
+              <div class="field"><label for="cbRefundMinDays">Мін. строк дії повернених бонусів, днів</label><input id="cbRefundMinDays" type="number" min="0" step="1"></div>
+              <div class="field full"><label class="check"><input id="cbVisibleOnSite" type="checkbox"> Показувати кешбек на сайті</label>
+                <div class="muted">Лише зберігає прапорець — елементів кешбеку на сайті поки немає, тож вмикати/вимикати зараз нічого.</div>
+              </div>
+            </div>
+            <div class="settings-actions">
+              <button type="button" id="cashbackSaveSettings" class="btn btn-primary">Зберегти</button>
+              <button type="button" id="cashbackUpdateStatuses" class="btn btn-secondary">Оновити статуси (активація/згорання)</button>
+              <button type="button" id="cashbackSeedTest" class="btn btn-secondary">Додати тестові дані</button>
+            </div>
+            <div class="muted" id="cashbackSettingsMessage"></div>
+          </div>
+        </div>
+      </section>
+      <section id="ordersSection" hidden data-paged-list="orders">
         <div class="toolbar"><span class="count" id="ordersCount">Завантаження…</span>
           <div class="orders-toolbar"><input type="search" id="ordersSearch" class="orders-search"
               placeholder="Пошук: №, ПІБ, телефон, місто…"><select id="ordersStatusFilter" class="orders-filter">
@@ -269,6 +349,7 @@
             <option value="4">🌶️🌶️🌶️🌶️ 4 — гостра</option>
             <option value="5">🌶️🌶️🌶️🌶️🌶️ 5 — вогонь</option>
           </select></div>
+        <div class="field full"><label class="check"><input id="productHidden" type="checkbox"> Приховати товар з сайту (не показувати в каталозі й на головній)</label></div>
         <div class="field full"><label>Фасування (варіанти)</label>
           <div class="muted" style="margin-bottom:8px">Продаємо по штуках: вкажіть кількість у фасуванні та ціну за це фасування.
             Позначка (напр. «3 шт») генерується автоматично, знижку в картці товару система рахує від базової ціни.
@@ -371,8 +452,57 @@
       </div>
     </div>
   </div>
+  <div class="modal" id="cashbackClientModal" hidden>
+    <div class="modal-card">
+      <div class="modal-head"><h3 id="cashbackClientTitle">Клієнт</h3><button type="button" class="btn btn-ghost" id="closeCashbackClient">✕</button></div>
+      <div id="cashbackClientSummary" class="cart-summary"></div>
+      <div class="keycrm-order-actions" style="margin-bottom:16px">
+        <button type="button" class="btn btn-secondary" id="cashbackClientAccrue">Нарахувати</button>
+        <button type="button" class="btn btn-secondary" id="cashbackClientRedeem">Списати</button>
+      </div>
+      <h4 style="margin:0 0 8px">Історія операцій</h4>
+      <div id="cashbackClientHistory" style="overflow:auto;max-height:40vh"></div>
+    </div>
+  </div>
+  <div class="modal" id="cashbackAmountModal" hidden>
+    <div class="modal-card narrow">
+      <div class="modal-head"><h3 id="cashbackAmountTitle">Операція з бонусами</h3><button type="button" class="btn btn-ghost" id="closeCashbackAmount">✕</button></div>
+      <p class="muted" id="cashbackAmountHint" style="margin:0 0 12px"></p>
+      <div class="field"><label for="cashbackAmountValue">Сума, бонусів</label><input type="number" id="cashbackAmountValue" min="1" step="1"></div>
+      <div class="field"><label for="cashbackAmountComment">Коментар (обов'язково)</label><input type="text" id="cashbackAmountComment" maxlength="300" placeholder="Напр. компенсація, ручне коригування"></div>
+      <span class="message" id="cashbackAmountMessage" aria-live="polite"></span>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px">
+        <button type="button" class="btn btn-secondary" id="cancelCashbackAmount">Скасувати</button>
+        <button type="button" class="btn btn-primary" id="submitCashbackAmount">Підтвердити</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="promoCodeModal" hidden>
+    <form class="modal-card" id="promoCodeForm" novalidate>
+      <div class="modal-head">
+        <h2 id="promoCodeModalTitle">Новий промокод</h2><button class="close" type="button" id="closePromoCode">×</button>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label for="promoCodeValue">Код *</label><input id="promoCodeValue" maxlength="20" required placeholder="LATIAO10" style="text-transform:uppercase"></div>
+        <div class="field"><label for="promoCodeType">Тип знижки *</label><select id="promoCodeType" required>
+            <option value="percent">Відсоток від суми</option>
+            <option value="fixed">Фіксована сума, грн</option>
+            <option value="free_shipping">Безкоштовна доставка</option>
+          </select></div>
+        <div class="field" id="promoCodeValueWrap"><label for="promoCodeDiscountValue">Значення знижки (% або грн) *</label><input id="promoCodeDiscountValue" type="number" min="0" step="0.01"></div>
+        <div class="field" id="promoCodeMaxDiscountWrap"><label for="promoCodeMaxDiscount">Максимальна сума знижки, грн</label><input id="promoCodeMaxDiscount" type="number" min="0" step="0.01" placeholder="без обмеження"></div>
+        <div class="field"><label for="promoCodeMinOrder">Мінімальна сума замовлення, грн</label><input id="promoCodeMinOrder" type="number" min="0" step="0.01" placeholder="без обмеження"></div>
+        <div class="field"><label for="promoCodeMaxUses">Доступна кількість промокодів</label><input id="promoCodeMaxUses" type="number" min="1" step="1" placeholder="без обмеження"></div>
+        <div class="field"><label for="promoCodeUsesPerCustomer">Використань на 1 людину</label><input id="promoCodeUsesPerCustomer" type="number" min="1" step="1" placeholder="без обмеження"></div>
+        <div class="field full"><label for="promoCodeComment">Коментар (для менеджерів)</label><textarea id="promoCodeComment" maxlength="300"></textarea></div>
+        <div class="field full"><label class="check"><input id="promoCodeActive" type="checkbox" checked> Активний (доступний для використання)</label></div>
+      </div>
+      <span class="message" id="promoCodeMessage" aria-live="polite"></span>
+      <div class="modal-foot"><button class="btn btn-secondary" type="button" id="cancelPromoCode">Скасувати</button><button class="btn btn-primary" type="submit">Зберегти</button></div>
+    </form>
+  </div>
   <script>
-    function selectSection(button, title) { document.querySelectorAll('nav button').forEach(item => item.classList.remove('active')); button.classList.add('active'); document.querySelector('#title').textContent = title === 'Покинуті кошики' ? 'Покинутий кошик' : title; const isProducts = title === 'Товари', isCategories = title === 'Категорії', isStock = title === 'Склад', isSettings = title === 'Налаштування', isAbandoned = title === 'Покинуті кошики', isOrders = title === 'Замовлення', isStats = title === 'Статистика', isClients = title === 'Клієнти', isPromo = title === 'Промо-коди'; document.querySelector('#productsSection').hidden = !isProducts; document.querySelector('#categoriesSection').hidden = !isCategories; document.querySelector('#stockSection').hidden = !isStock; document.querySelector('#settingsSection').hidden = !isSettings; document.querySelector('#abandonedSection').hidden = !isAbandoned; document.querySelector('#ordersSection').hidden = !isOrders; document.querySelector('#statsSection').hidden = !isStats; document.querySelector('#clientsSection').hidden = !isClients; document.querySelector('#promoSection').hidden = !isPromo; window.onSection && window.onSection(title); document.querySelector('#syncWrap').hidden = !isProducts; document.querySelector('.date').textContent = isProducts ? 'Каталог товарів з бази даних' : isCategories ? 'Меню категорій з бази даних' : isStock ? 'Залишки товарів на складі' : isAbandoned ? 'Незавершені замовлення відвідувачів' : isOrders ? 'Усі замовлення з бази даних' : isStats ? 'Відвідуваність сайту (відвідування більше 10 секунд)' : isClients ? 'Покупці, зібрані із замовлень' : isPromo ? 'Використання промокодів у замовленнях' : 'Параметри інтеграцій'; if (isProducts) { loadProductCategories().then(loadProducts) } if (isCategories) loadCategories(); if (isStock) loadStock(); if (isSettings) loadSettings(); if (isAbandoned) loadAbandoned(); if (isOrders) loadOrders(); if (isStats) loadStats(); if (isClients) loadClients(); if (isPromo) loadPromo() }
+    function selectSection(button, title) { document.querySelectorAll('nav button').forEach(item => item.classList.remove('active')); button.classList.add('active'); document.querySelector('#title').textContent = title === 'Покинуті кошики' ? 'Покинутий кошик' : title; const isProducts = title === 'Товари', isCategories = title === 'Категорії', isStock = title === 'Склад', isSettings = title === 'Налаштування', isAbandoned = title === 'Покинуті кошики', isOrders = title === 'Замовлення', isStats = title === 'Статистика', isClients = title === 'Клієнти', isPromo = title === 'Промо-коди', isCashback = title === 'Кешбек'; document.querySelector('#productsSection').hidden = !isProducts; document.querySelector('#categoriesSection').hidden = !isCategories; document.querySelector('#stockSection').hidden = !isStock; document.querySelector('#settingsSection').hidden = !isSettings; document.querySelector('#abandonedSection').hidden = !isAbandoned; document.querySelector('#ordersSection').hidden = !isOrders; document.querySelector('#statsSection').hidden = !isStats; document.querySelector('#clientsSection').hidden = !isClients; document.querySelector('#promoSection').hidden = !isPromo; document.querySelector('#cashbackSection').hidden = !isCashback; window.onSection && window.onSection(title); document.querySelector('#syncWrap').hidden = !isProducts; document.querySelector('.date').textContent = isProducts ? 'Каталог товарів з бази даних' : isCategories ? 'Меню категорій з бази даних' : isStock ? 'Залишки товарів на складі' : isAbandoned ? 'Незавершені замовлення відвідувачів' : isOrders ? 'Усі замовлення з бази даних' : isStats ? 'Відвідуваність сайту (відвідування більше 10 секунд)' : isClients ? 'Покупці, зібрані із замовлень' : isPromo ? 'Створення і керування промокодами' : isCashback ? 'Бонусна програма клієнтів' : 'Параметри інтеграцій'; if (isProducts) { loadProductCategories().then(loadProducts) } if (isCategories) loadCategories(); if (isStock) loadStock(); if (isSettings) loadSettings(); if (isAbandoned) loadAbandoned(); if (isOrders) loadOrders(); if (isStats) loadStats(); if (isClients) loadClients(); if (isPromo) { loadPromo(); loadPromoCodes() } if (isCashback) loadCashback() }
     // Динамічний заголовок вкладки браузера
     window.addEventListener('DOMContentLoaded', () => { const t = document.querySelector('#title'); new MutationObserver(() => document.title = `${t.textContent} — Latiao`).observe(t, { childList: true }) });
   </script>
@@ -453,7 +583,17 @@
     const level = free => free <= 0 ? 'none' : free < LOW_STOCK ? 'low' : 'ok';
     const levelPill = free => `<span class="badge ${{ ok: 'green', low: 'warn', none: 'red' }[level(free)]}">${{ ok: 'В наявності', low: 'Закінчується', none: 'Немає' }[level(free)]}</span>`;
     const stockOf = p => Number(p.stock_total != null ? p.stock_total : (p.stock ?? p.quantity ?? 0)) || 0;
-    const thumb = src => src ? `<img class="thumb" src="${esc(src)}" alt="" loading="lazy">` : '<span class="thumb"></span>';
+    // Фото товарів у базі зберігаються як відносні шляхи ("/img/products/…"),
+    // відносні до головного сайту (snack-latiao.web.app). Адмінка живе на
+    // іншому хостинг-таргеті (latiao-snack-admin.web.app), тож такий шлях
+    // без цього префікса резолвиться у 404 на чужому домені.
+    const MAIN_SITE_ORIGIN = 'https://snack-latiao.web.app';
+    const resolveImageSrc = src => {
+      if (!src) return '';
+      if (/^(https?:)?\/\//i.test(src) || src.startsWith('data:') || src.startsWith('blob:')) return src;
+      return MAIN_SITE_ORIGIN + (src.startsWith('/') ? src : '/' + src);
+    };
+    const thumb = src => { const resolved = resolveImageSrc(src); return resolved ? `<img class="thumb" src="${esc(resolved)}" alt="" loading="lazy">` : '<span class="thumb"></span>' };
     const arrow = (attrs, label) => `<button type="button" class="row-open" ${attrs} aria-label="${esc(label)}">→</button>`;
     const sheet = (cols, heads, rows) => `<div class="sheet"><div class="sheet-in" style="--cols:${cols}"><div class="tr th">${heads.map(h => `<span>${h}</span>`).join('')}<span></span></div>${rows}</div><div class="empty no-match" hidden>Нічого не знайдено. Змініть пошук або фільтр.</div></div>`;
     const cell = (main, sub = '', cls = '') => `<div class="${cls}"><div>${main}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
@@ -510,31 +650,81 @@
       button.disabled = true; button.textContent = busyText;
       try { return await fn() } finally { button.disabled = false; button.textContent = original }
     }
+
+    // ===== Пагінація списків: щоб сторінка не розтягувалась на сотні рядків,
+    // кожен довгий список рендерить лише PAGE_SIZE елементів і показує
+    // панель «Попередня/Наступна». Сторінка скидається на 1 при зміні
+    // пошуку/фільтра (applyFilter) і зберігається при простому оновленні даних.
+    const PAGE_SIZE = 20;
+    const pagerPos = {};
+    const PAGE_RERENDER = {};
+    function paginate(items, key) {
+      const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+      const page = Math.min(Math.max(1, pagerPos[key] || 1), totalPages);
+      pagerPos[key] = page;
+      return { slice: items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), page, totalPages };
+    }
+    function pagerBar(key, page, totalPages) {
+      if (totalPages <= 1) return '';
+      return `<div class="toolbar" data-pager="${key}" style="justify-content:center;gap:16px;margin-top:4px">
+        <button type="button" class="btn btn-secondary" data-page-dir="-1"${page <= 1 ? ' disabled' : ''}>← Попередня</button>
+        <span class="count">Сторінка ${page} з ${totalPages}</span>
+        <button type="button" class="btn btn-secondary" data-page-dir="1"${page >= totalPages ? ' disabled' : ''}>Наступна →</button>
+      </div>`;
+    }
+    document.addEventListener('click', e => {
+      const button = e.target.closest('[data-page-dir]'); if (!button) return;
+      const pagerEl = button.closest('[data-pager]'); if (!pagerEl) return;
+      const key = pagerEl.dataset.pager;
+      pagerPos[key] = (pagerPos[key] || 1) + Number(button.dataset.pageDir);
+      if (PAGE_RERENDER[key]) PAGE_RERENDER[key]();
+    });
     const getReserved = async () => {
       const map = new Map();
             const snapshot = await getDocs(query(collection(db, 'stockReservations'), where('status', '==', 'active'))).catch(() => null);
       (snapshot ? snapshot.docs.map(d => d.data()) : []).forEach(r => map.set(String(r.productId || ''), (map.get(String(r.productId || '')) || 0) + (Number(r.quantity) || 0)));
       return map;
     };
+    const PRODUCTS_SHEET_COLS = '1.8fr 1fr .7fr .8fr 1fr', PRODUCTS_SHEET_HEADS = ['Товар', 'Категорія', 'Ціна', 'Залишок', 'Наявність'];
+    let productsCache = [];
+    function productRow(p) {
+      return `<div class="tr product" data-group="${p.group}">
+        <div class="with-thumb"><input type="checkbox" class="product-check" data-id="${esc(p.id)}" aria-label="Вибрати ${esc(p.name)}">${thumb(p.image)}${cell(`<b>${esc(p.name)}</b>${p.hidden ? ' <span class="badge warn">Приховано</span>' : ''}`, esc(p.article || '—'))}</div>
+        ${cell(esc(p.cats || '—'))}${cell(`${money(p.price)} ₴`)}${cell(p.total)}${cell(levelPill(p.free))}
+        <div style="display:flex;gap:6px;justify-content:flex-end;align-self:center">
+          <button type="button" class="row-open" data-toggle-product-visibility="${esc(p.id)}" title="${p.hidden ? 'Показати на сайті' : 'Приховати з сайту'}" aria-label="${p.hidden ? 'Показати на сайті' : 'Приховати з сайту'}: ${esc(p.name)}">${p.hidden ? '🙈' : '👁'}</button>
+          ${arrow(`data-edit-product="${esc(p.id)}"`, 'Редагувати ' + p.name)}
+        </div>
+      </div>`;
+    }
+    function renderProducts() {
+      const q = pageSearch.value.trim().toLowerCase();
+      const list = productsCache.filter(p => (!q || p.searchText.includes(q)) && (!filter || p.group === filter));
+      productCount.textContent = `Товарів: ${productsCache.length}`;
+      if (!productsCache.length) { productRoot.innerHTML = '<div class="empty">Товарів ще немає</div>'; syncCheckboxes(); updateBulkUi(); return; }
+      if (!list.length) { productRoot.innerHTML = '<div class="empty">Нічого не знайдено. Змініть пошук або фільтр.</div>'; syncCheckboxes(); updateBulkUi(); return; }
+      const { slice, page, totalPages } = paginate(list, 'products');
+      const visibleIds = new Set(slice.map(p => p.id));
+      [...selectedProducts].forEach(id => { if (!visibleIds.has(id)) selectedProducts.delete(id) });
+      productRoot.innerHTML = sheet(PRODUCTS_SHEET_COLS, PRODUCTS_SHEET_HEADS, slice.map(productRow).join('')) + pagerBar('products', page, totalPages);
+      syncCheckboxes(); updateBulkUi();
+    }
+    PAGE_RERENDER.products = renderProducts;
     async function loadProducts() {
       const first = firstLoad('products');
-      if (first) { productRoot.setAttribute('aria-busy', 'true'); productRoot.innerHTML = sheet('1.8fr 1fr .7fr .8fr 1fr', ['Товар', 'Категорія', 'Ціна', 'Залишок', 'Наявність'], skeleton('rows', 6, { cols: 5, checkbox: true, thumb: true })); }
+      if (first) { productRoot.setAttribute('aria-busy', 'true'); productRoot.innerHTML = sheet(PRODUCTS_SHEET_COLS, PRODUCTS_SHEET_HEADS, skeleton('rows', 6, { cols: 5, checkbox: true, thumb: true })); }
       try {
         const [snapshot, reserved] = await Promise.all([getDocs(collection(db, 'products')), getReserved()]);
-        productCount.textContent = `Товарів: ${snapshot.size}`;
         setCount('Товари', snapshot.size); setCount('Склад', snapshot.size);
-        const rows = snapshot.docs.map(d => {
+        productsCache = snapshot.docs.map(d => {
           const p = d.data(), image = (p.images || [])[0] || p.image || p.imageUrl, name = p.name || p.title || 'Без назви', total = stockOf(p), free = total - (reserved.get(d.id) || 0);
           const cats = (Array.isArray(p.categoryIds) ? p.categoryIds : []).map(id => categories.find(c => c.id === id)?.name || id).join(', ');
-          return `<div class="tr product" data-search-row data-group="${level(free)}">
-            <div class="with-thumb"><input type="checkbox" class="product-check" data-id="${esc(d.id)}" aria-label="Вибрати ${esc(name)}">${thumb(image)}${cell(`<b>${esc(name)}</b>`, esc(p.article || p.sku || '—'))}</div>
-            ${cell(esc(cats || '—'))}${cell(`${money(p.price)} ₴`)}${cell(total)}${cell(levelPill(free))}
-            ${arrow(`data-edit-product="${esc(d.id)}"`, 'Редагувати ' + name)}</div>`;
-        }).join('');
+          const article = p.article || p.sku || '';
+          return { id: d.id, name, image, article, price: p.price, total, free, cats, hidden: String(p.hidden) === 'true', group: level(free), searchText: [name, article, cats].join(' ').toLowerCase() };
+        });
+        const liveIds = new Set(productsCache.map(p => p.id)); [...selectedProducts].forEach(id => { if (!liveIds.has(id)) selectedProducts.delete(id) });
         productRoot.removeAttribute('aria-busy');
-        productRoot.innerHTML = snapshot.empty ? '<div class="empty">Товарів ще немає</div>' : sheet('1.8fr 1fr .7fr .8fr 1fr', ['Товар', 'Категорія', 'Ціна', 'Залишок', 'Наявність'], rows);
-        const liveIds = new Set(snapshot.docs.map(d => d.id)); [...selectedProducts].forEach(id => { if (!liveIds.has(id)) selectedProducts.delete(id) });
-        syncCheckboxes(); applyFilter();
+        renderProducts();
       } catch (error) {
         productCount.textContent = 'Помилка';
         if (first) showLoadError(productRoot, `Не вдалося завантажити товари: ${error.message}`, loadProducts);
@@ -624,47 +814,108 @@
 
     // ===== Покинуті кошики =====
     const abandonedRoot = document.querySelector('#abandonedList'), abandonedCount = document.querySelector('#abandonedCount');
+    const ABANDONED_SHEET_COLS = '1.4fr 1.8fr .7fr .9fr 1fr', ABANDONED_SHEET_HEADS = ['Клієнт', 'Товари', 'Сума', 'Залишено', 'Етап'];
+    const ABANDONED_PAY_NAMES = { cod: 'При отриманні', card: 'Картка онлайн', online: 'Картка онлайн', prepaid: 'Передоплата' };
+    const ABANDONED_STEP_NAMES = ['Доставка', 'Контакти', 'Оплата', 'Підтвердження'];
+    const abandonedLines = c => Array.isArray(c.items) ? c.items : [];
+    const abandonedSumOf = c => Number(c.total) || abandonedLines(c).reduce((s, i) => s + (Number(i.qty) || 0) * (Number(i.price) || 0), 0);
+    let abandonedCache = [];
+    const selectedAbandoned = new Set();
+    const abandonedSelectAll = document.querySelector('#selectAllAbandoned'), abandonedBulkCount = document.querySelector('#abandonedBulkCount'), abandonedBulkActions = document.querySelector('#abandonedBulkActions');
+    function abandonedCartRow(c) {
+      const step = c.step !== undefined && c.step !== null ? ABANDONED_STEP_NAMES[Number(c.step)] || ('Крок ' + (Number(c.step) + 1)) : '—';
+      const info = (k, v) => `<div class="row"><span>${k}</span><span>${v}</span></div>`;
+      return `<div class="cart-card">
+        <div class="tr"><div class="with-thumb"><input type="checkbox" class="cart-check" data-abandoned-check="${esc(c.id)}" aria-label="Вибрати кошик" ${selectedAbandoned.has(c.id) ? 'checked' : ''}>${cell(`<b>${esc(c.name || 'Без імені')}</b>`, esc(c.phone || 'Телефон не вказано'))}</div>
+          ${cell(esc(abandonedLines(c).map(i => `${i.name || 'Товар'} × ${i.qty || 0}`).join(', ') || 'Кошик порожній'))}
+          ${cell(`${money(abandonedSumOf(c))} ₴`)}${cell(esc(date(c.updatedAt)))}${cell(`<span class="badge warn">${esc(step)}</span>`)}
+          ${arrow('data-drawer-open', 'Відкрити кошик')}</div>
+        <div class="drawer-wrap" hidden><div class="backdrop" data-drawer-close></div><div class="drawer">
+          <div class="drawer-head"><button type="button" data-drawer-close aria-label="Закрити">×</button><h2>Покинутий кошик: ${esc(c.name || 'Без імені')}</h2></div>
+          <div class="cart-info">${info('ID', esc(c.id))}${info('Телефон', esc(c.phone || '—'))}${info('Створено', esc(date(c.createdAt)))}${info('Оновлено', esc(date(c.updatedAt)))}${info('Перевізник', esc(c.carrier || '—'))}${info('Місто', esc(c.city || '—'))}${info('Відділення', esc(c.branch || '—'))}${info('Оплата', esc(ABANDONED_PAY_NAMES[c.paymentMethod] || c.paymentMethod || '—'))}${info('Етап', esc(step))}</div>
+          <div class="cart-items">${abandonedLines(c).map(i => `<div class="cart-item">${thumb(i.image)}${cell(`<b>${esc(i.name || 'Товар')}</b>`, `${i.sku ? 'Артикул: ' + esc(i.sku) + ' · ' : ''}${Number(i.qty) || 0} × ${money(i.price)} ₴`)}<b>${money((Number(i.qty) || 0) * (Number(i.price) || 0))} ₴</b></div>`).join('')}</div>
+          <div class="cart-total"><span>Сума кошика</span><b>${money(abandonedSumOf(c))} ₴</b></div>
+          <div class="cart-actions">${c.phone ? `<a class="btn" href="tel:${esc(String(c.phone).replace(/[^+\d]/g, ''))}">Подзвонити</a>` : ''}<button type="button" class="btn btn-danger" data-abandoned-delete="${esc(c.id)}">Видалити</button></div>
+        </div></div></div>`;
+    }
+    const abandonedSelectBtn = document.querySelector('#abandonedSelectBtn'), abandonedSection = document.querySelector('#abandonedSection');
+    function setAbandonedSelectAvailable(available) {
+      abandonedSelectBtn.hidden = !available;
+      if (available) return;
+      selectedAbandoned.clear();
+      abandonedSection.classList.remove('selecting');
+      abandonedSelectBtn.textContent = 'Вибрати кілька';
+    }
+    function renderAbandoned() {
+      abandonedCount.textContent = `Покинутих кошиків: ${abandonedCache.length}`;
+      if (!abandonedCache.length) { abandonedRoot.innerHTML = '<div class="empty">Покинутих кошиків немає</div>'; setAbandonedSelectAvailable(false); return }
+      const q = pageSearch.value.trim().toLowerCase();
+      const list = abandonedCache.filter(c => !q || c.searchText.includes(q));
+      if (!list.length) { abandonedRoot.innerHTML = '<div class="empty">Нічого не знайдено. Змініть пошук.</div>'; setAbandonedSelectAvailable(false); return }
+      setAbandonedSelectAvailable(true);
+      const { slice, page, totalPages } = paginate(list, 'abandoned');
+      abandonedRoot.innerHTML = sheet(ABANDONED_SHEET_COLS, ABANDONED_SHEET_HEADS, slice.map(abandonedCartRow).join('')) + pagerBar('abandoned', page, totalPages);
+      updateAbandonedBulkUi();
+    }
+    PAGE_RERENDER.abandoned = renderAbandoned;
+    function updateAbandonedBulkUi() {
+      const boxes = [...abandonedRoot.querySelectorAll('.cart-card:not([hidden]) .cart-check')];
+      const selectedVisible = boxes.filter(box => box.checked).length;
+      abandonedBulkCount.textContent = selectedAbandoned.size ? `Вибрано: ${selectedAbandoned.size}` : 'Виберіть кошики для масових дій';
+      abandonedBulkActions.hidden = !selectedAbandoned.size;
+      abandonedSelectAll.disabled = !boxes.length;
+      abandonedSelectAll.checked = boxes.length > 0 && selectedVisible === boxes.length;
+      abandonedSelectAll.indeterminate = selectedVisible > 0 && selectedVisible < boxes.length;
+    }
+    function syncAbandonedCheckboxes() { abandonedRoot.querySelectorAll('.cart-check').forEach(box => { box.checked = selectedAbandoned.has(box.dataset.abandonedCheck); box.closest('.cart-card').classList.toggle('selected', box.checked) }) }
+    abandonedRoot.addEventListener('change', e => {
+      const box = e.target.closest('.cart-check');
+      if (!box) return;
+      if (box.checked) selectedAbandoned.add(box.dataset.abandonedCheck); else selectedAbandoned.delete(box.dataset.abandonedCheck);
+      box.closest('.cart-card').classList.toggle('selected', box.checked);
+      updateAbandonedBulkUi();
+    });
+    abandonedSelectAll.addEventListener('change', () => {
+      const boxes = abandonedRoot.querySelectorAll('.cart-card:not([hidden]) .cart-check');
+      if (abandonedSelectAll.checked) boxes.forEach(b => selectedAbandoned.add(b.dataset.abandonedCheck));
+      else boxes.forEach(b => selectedAbandoned.delete(b.dataset.abandonedCheck));
+      syncAbandonedCheckboxes();
+      updateAbandonedBulkUi();
+    });
+    document.querySelector('#abandonedBulkClear').addEventListener('click', () => { selectedAbandoned.clear(); syncAbandonedCheckboxes(); updateAbandonedBulkUi() });
+    document.querySelector('#abandonedBulkDelete').addEventListener('click', async e => {
+      const button = e.currentTarget, ids = [...selectedAbandoned]; if (!ids.length) return;
+      if (!confirm(`Видалити вибрані покинуті кошики (${ids.length})? Дію не можна скасувати.`)) return;
+      button.disabled = true;
+      try {
+        let failed = 0;
+        for (const id of ids) {
+          try { await deleteDoc(doc(db, 'abandonedCarts', id)) } catch { failed++ }
+        }
+        selectedAbandoned.clear(); await loadAbandoned();
+        abandonedCount.textContent += failed ? ` · Видалено: ${ids.length - failed}, помилок: ${failed}` : ` · Видалено: ${ids.length}`;
+      } catch (error) { alert(`Не вдалося видалити кошики: ${error.message}`) } finally { button.disabled = false }
+    });
     async function loadAbandoned() {
       const first = firstLoad('abandoned');
       const summary = document.querySelector('#abandonedSummary');
       if (first) {
         abandonedRoot.setAttribute('aria-busy', 'true');
-        abandonedRoot.innerHTML = sheet('1.4fr 1.8fr .7fr .9fr 1fr', ['Клієнт', 'Товари', 'Сума', 'Залишено', 'Етап'], skeleton('rows', 5, { cols: 5 }));
+        abandonedRoot.innerHTML = sheet(ABANDONED_SHEET_COLS, ABANDONED_SHEET_HEADS, skeleton('rows', 5, { cols: 5 }));
         skelSummary(summary, 3);
       }
       try {
                 const snapshot = await getDocs(collection(db, 'abandonedCarts'));
         const carts = snapshot.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
-        abandonedCount.textContent = `Покинутих кошиків: ${carts.length}`;
         setCount('Покинуті кошики', carts.length);
-        const lines = c => Array.isArray(c.items) ? c.items : [];
-        const sumOf = c => Number(c.total) || lines(c).reduce((s, i) => s + (Number(i.qty) || 0) * (Number(i.price) || 0), 0);
+        abandonedCache = carts.map(c => ({ ...c, searchText: [c.name, c.phone, abandonedLines(c).map(i => i.name).join(' ')].join(' ').toLowerCase() }));
         restoreSummary(summary);
         document.querySelector('#abandonedSummary').hidden = !carts.length;
         document.querySelector('#sumCarts').textContent = carts.length;
-        document.querySelector('#sumItems').textContent = carts.reduce((s, c) => s + lines(c).reduce((q, i) => q + (Number(i.qty) || 0), 0), 0) + ' шт';
-        document.querySelector('#sumTotal').textContent = money(carts.reduce((s, c) => s + sumOf(c), 0)) + ' ₴';
-        const payNames = { cod: 'При отриманні', card: 'Картка онлайн', online: 'Картка онлайн', prepaid: 'Передоплата' };
-        const stepNames = ['Доставка', 'Контакти', 'Оплата', 'Підтвердження'];
-        const rows = carts.map(c => {
-          const step = c.step !== undefined && c.step !== null ? stepNames[Number(c.step)] || ('Крок ' + (Number(c.step) + 1)) : '—';
-          const info = (k, v) => `<div class="row"><span>${k}</span><span>${v}</span></div>`;
-          return `<div class="cart-card" data-search-row>
-            <div class="tr">${cell(`<b>${esc(c.name || 'Без імені')}</b>`, esc(c.phone || 'Телефон не вказано'))}
-              ${cell(esc(lines(c).map(i => `${i.name || 'Товар'} × ${i.qty || 0}`).join(', ') || 'Кошик порожній'))}
-              ${cell(`${money(sumOf(c))} ₴`)}${cell(esc(date(c.updatedAt)))}${cell(`<span class="badge warn">${esc(step)}</span>`)}
-              ${arrow('data-drawer-open', 'Відкрити кошик')}</div>
-            <div class="drawer-wrap" hidden><div class="backdrop" data-drawer-close></div><div class="drawer">
-              <div class="drawer-head"><button type="button" data-drawer-close aria-label="Закрити">×</button><h2>Покинутий кошик: ${esc(c.name || 'Без імені')}</h2></div>
-              <div class="cart-info">${info('ID', esc(c.id))}${info('Телефон', esc(c.phone || '—'))}${info('Створено', esc(date(c.createdAt)))}${info('Оновлено', esc(date(c.updatedAt)))}${info('Перевізник', esc(c.carrier || '—'))}${info('Місто', esc(c.city || '—'))}${info('Відділення', esc(c.branch || '—'))}${info('Оплата', esc(payNames[c.paymentMethod] || c.paymentMethod || '—'))}${info('Етап', esc(step))}</div>
-              <div class="cart-items">${lines(c).map(i => `<div class="cart-item">${thumb(i.image)}${cell(`<b>${esc(i.name || 'Товар')}</b>`, `${i.sku ? 'Артикул: ' + esc(i.sku) + ' · ' : ''}${Number(i.qty) || 0} × ${money(i.price)} ₴`)}<b>${money((Number(i.qty) || 0) * (Number(i.price) || 0))} ₴</b></div>`).join('')}</div>
-              <div class="cart-total"><span>Сума кошика</span><b>${money(sumOf(c))} ₴</b></div>
-              <div class="cart-actions">${c.phone ? `<a class="btn" href="tel:${esc(String(c.phone).replace(/[^+\d]/g, ''))}">Подзвонити</a>` : ''}<button type="button" class="btn btn-danger" data-abandoned-delete="${esc(c.id)}">Видалити</button></div>
-            </div></div></div>`;
-        }).join('');
+        document.querySelector('#sumItems').textContent = carts.reduce((s, c) => s + abandonedLines(c).reduce((q, i) => q + (Number(i.qty) || 0), 0), 0) + ' шт';
+        document.querySelector('#sumTotal').textContent = money(carts.reduce((s, c) => s + abandonedSumOf(c), 0)) + ' ₴';
         abandonedRoot.removeAttribute('aria-busy');
-        abandonedRoot.innerHTML = carts.length ? sheet('1.4fr 1.8fr .7fr .9fr 1fr', ['Клієнт', 'Товари', 'Сума', 'Залишено', 'Етап'], rows) : '<div class="empty">Покинутих кошиків немає</div>';
-        applyFilter();
+        renderAbandoned();
       } catch (error) {
         abandonedCount.textContent = 'Помилка';
         if (first) { restoreSummary(summary); summary.hidden = true; showLoadError(abandonedRoot, `Не вдалося завантажити покинуті кошики: ${error.message}`, loadAbandoned); }
@@ -981,16 +1232,26 @@
     const orderGroup = s => statusClass(s) === 'red' ? 'cancel' : /відправл/i.test(s || '') ? 'sent' : /виконан/i.test(s || '') ? 'done' : 'new';
     const groupColor = s => ({ new: 'blue', sent: 'violet', done: 'green', cancel: 'red' }[orderGroup(s)]);
     function syncStatusChips(select) { select.closest('.drawer').querySelectorAll('[data-set-status]').forEach(b => b.classList.toggle('active', b.dataset.setStatus === select.value)) }
+    function orderSearchText(o) {
+      const ttn = o.tracking_number || o.ttn;
+      return [o.orderNumber, o.id, o.docId, o.name, o.phone, o.city, o.promo, ttn].join(' ').toLowerCase();
+    }
     function renderOrders() {
-      const list = [...ordersCache].sort((a, b) => orderTime(b) - orderTime(a));
-      ordersCount.textContent = `Замовлень: ${list.length}`;
-      setCount('Замовлення', list.length); updateDerivedCounts(list);
-      document.querySelector('#ordersSummary').hidden = !list.length;
-      document.querySelector('#ordSumCount').textContent = list.filter(o => orderGroup(o.status) === 'new').length;
-      document.querySelector('#ordSumTotal').textContent = list.filter(o => orderGroup(o.status) === 'sent').length;
-      document.querySelector('#ordSumPending').textContent = list.filter(o => orderGroup(o.status) === 'done').length;
-      if (!list.length) { ordersRoot.innerHTML = '<div class="empty">Замовлень ще немає</div>'; updateOrdersBulkUi(); return }
-      const rows = list.map(o => {
+      const all = [...ordersCache].sort((a, b) => orderTime(b) - orderTime(a));
+      ordersCount.textContent = `Замовлень: ${all.length}`;
+      setCount('Замовлення', all.length); updateDerivedCounts(all);
+      document.querySelector('#ordersSummary').hidden = !all.length;
+      document.querySelector('#ordSumCount').textContent = all.filter(o => orderGroup(o.status) === 'new').length;
+      document.querySelector('#ordSumTotal').textContent = all.filter(o => orderGroup(o.status) === 'sent').length;
+      document.querySelector('#ordSumPending').textContent = all.filter(o => orderGroup(o.status) === 'done').length;
+      if (!all.length) { ordersRoot.innerHTML = '<div class="empty">Замовлень ще немає</div>'; updateOrdersBulkUi(); return }
+      const q = pageSearch.value.trim().toLowerCase();
+      const list = all.filter(o => (!q || orderSearchText(o).includes(q)) && (!filter || orderGroup(o.status) === filter));
+      if (!list.length) { ordersRoot.innerHTML = '<div class="empty">Нічого не знайдено. Змініть пошук або фільтр.</div>'; updateOrdersBulkUi(); return }
+      const { slice, page, totalPages } = paginate(list, 'orders');
+      const visibleOrderIds = new Set(slice.map(o => o.docId));
+      [...selectedOrders].forEach(id => { if (!visibleOrderIds.has(id)) selectedOrders.delete(id) });
+      const rows = slice.map(o => {
         const items = Array.isArray(o.items) ? o.items : [];
         const qty = items.reduce((s, i) => s + (Number(i.qty) || 0), 0);
         const subtotal = (Number(o.total) || 0) + (Number(o.discount) || 0);
@@ -999,7 +1260,7 @@
         const statuses = ORDER_STATUSES.includes(o.status) || !o.status ? ORDER_STATUSES : [o.status, ...ORDER_STATUSES];
         const info = (k, v) => `<div class="row"><span>${k}</span><span>${v}</span></div>`;
         const orderNumber = o.orderNumber || o.id || o.docId;
-        return `<div class="order-card" data-search-row data-group="${orderGroup(o.status)}" data-search="${esc([o.orderNumber, o.id, o.docId, o.name, o.phone, o.city, o.promo, ttn].join(' '))}">
+        return `<div class="order-card">
           <div class="tr order-head">
             <div class="with-thumb"><input type="checkbox" class="order-check" data-order-check="${esc(o.docId)}" aria-label="Вибрати замовлення" ${selectedOrders.has(o.docId) ? 'checked' : ''}>${cell(`<b>${esc(orderNumber)}</b>`, esc(date(o.date || o.createdAt)))}</div>
             ${cell(esc(o.name || 'Без імені'), esc(o.phone || 'Телефон не вказано'))}
@@ -1020,7 +1281,7 @@
             <div class="order-block"><h4>Доставка</h4>${info('Перевізник', esc(o.carrier || '—'))}${info('Місто', esc(city || '—'))}${info('Адреса / відділення', esc(point || '—'))}</div>
             <div class="order-block"><h4>Оплата</h4>${info('Спосіб', esc(payLabel(o.payment)))}${o.payment === 'online' ? info('Оплачено', money(o.paidAmount || 0) + ' ₴ з ' + money(o.total) + ' ₴') : ''}${o.payId ? info('ID оплати', esc(o.payId)) : ''}</div>
             <div class="order-items"><h4>Товари (${qty} шт)</h4>${items.map(i => `<div class="cart-item">${thumb(i.image || productImageById.get(i.id))}${cell(`<b>${esc(i.name || 'Товар')}</b>`, `${i.sku ? 'Артикул: ' + esc(i.sku) + ' · ' : ''}${Number(i.qty) || 0} × ${money(i.price)} ₴`)}<b>${money((Number(i.qty) || 0) * (Number(i.price) || 0))} ₴</b></div>`).join('') || '<div class="muted">Список товарів порожній</div>'}</div>
-            <div class="order-totals">${info('Сума товарів', money(subtotal) + ' ₴')}${Number(o.discount) > 0 ? info('Знижка' + (o.promo ? ' · ' + esc(o.promo) : ''), '−' + money(o.discount) + ' ₴') : (o.promo ? info('Промокод', esc(o.promo)) : '')}<div class="row grand"><span>Разом</span><span>${money(o.total)} ₴</span></div></div>
+            <div class="order-totals">${info('Сума товарів', money(subtotal) + ' ₴')}${Number(o.discount) > 0 ? info('Знижка' + (o.promo ? ' · ' + esc(o.promo) : ''), '−' + money(o.discount) + ' ₴') : (o.promo ? info('Промокод', esc(o.promo)) : '')}${o.freeShipping ? info('Доставка', '<span class="badge green">Безкоштовна за промокодом — оформіть доставку без оплати вручну</span>') : ''}<div class="row grand"><span>Разом</span><span>${money(o.total)} ₴</span></div></div>
             <div class="order-block" data-order-reservations="${esc(o.docId)}" aria-busy="true"><h4>Резерв складу</h4>${skeleton('reservations', 2)}</div>
             <div class="order-block"><h4>Коментар</h4><div class="order-note">${esc(o.note || 'Без коментаря')}</div>
               <label class="check"><input type="checkbox" data-simplified-order="${esc(o.docId)}" ${o.simplifiedOrder === true ? 'checked' : ''}> Спрощене замовлення</label>
@@ -1034,8 +1295,9 @@
               </div>
             </div>
             ${shipmentBlock(o)}
+            ${cashbackBlock(o)}
             <div class="keycrm-order-actions">
-              ${o.keycrm_order_id ? `<button type="button" class="btn keycrm-send" disabled>Передано в KeyCRM (#${esc(o.keycrm_order_id)})</button>` : `<button type="button" class="btn btn-outline keycrm-send" data-send-keycrm="${esc(o.docId)}">Передати замовлення в KeyCRM</button>`}
+              ${o.keycrm_order_id ?`<button type="button" class="btn keycrm-send" disabled>Передано в KeyCRM (#${esc(o.keycrm_order_id)})</button>` : `<button type="button" class="btn btn-outline keycrm-send" data-send-keycrm="${esc(o.docId)}">Передати замовлення в KeyCRM</button>`}
               <span class="message" data-keycrm-message="${esc(o.docId)}" aria-live="polite"></span>
             </div>
             <div class="order-danger-actions">
@@ -1044,9 +1306,10 @@
             </div>
           </div></div></div>`;
       }).join('');
-      ordersRoot.innerHTML = sheet('.9fr 1.5fr 1.4fr .8fr 1fr', ['№', 'Клієнт', 'Доставка', 'Сума', 'Статус'], rows);
-      applyFilter(); updateOrdersBulkUi();
+      ordersRoot.innerHTML = sheet('.9fr 1.5fr 1.4fr .8fr 1fr', ['№', 'Клієнт', 'Доставка', 'Сума', 'Статус'], rows) + pagerBar('orders', page, totalPages);
+      updateOrdersBulkUi();
     }
+    PAGE_RERENDER.orders = renderOrders;
     function updateOrdersBulkUi() {
       const boxes = [...ordersRoot.querySelectorAll('.order-card:not([hidden]) .order-check')];
       const selectedVisible = boxes.filter(box => box.checked).length;
@@ -1110,6 +1373,7 @@
       if (!details) return;
       details.hidden = false;
       loadOrderReservations(toggle.dataset.orderToggle, details);
+      loadOrderCashback(toggle.dataset.orderToggle, details);
     });
     // Резерви замовлення в деталях: статус і сайт-джерело кожної позиції.
     async function loadOrderReservations(orderId, container) {
@@ -1293,6 +1557,7 @@
       const select = e.target.closest('[data-order-status]'); if (!select) return;
       const order = ordersCache.find(o => o.docId === select.dataset.orderStatus);
       if (!order) return;
+      const previousStatus = order.status;
       select.disabled = true;
       try {
                 const saved = await applyOrderStatus(order.docId, select.value);
@@ -1306,6 +1571,14 @@
         if (resvWrap) resvWrap.innerHTML = renderResvBadge(order);
         if (saved.negativeStock && saved.negativeStock.length) { order.stockWarning = saved.negativeStock.map(i => `${i.name}: залишок ${i.resultingStock}`); alert('Залишок пішов у мінус: ' + saved.negativeStock.map(i => `${i.name} (${i.resultingStock})`).join(', ')); }
         else order.stockWarning = [];
+        // Кешбек: нарахування при переведенні у «Виконане», анулювання/повернення
+        // при скасуванні — та сама логіка, що й у функції syncOrderTracking (авто-НП).
+        try {
+          if (select.value === 'Виконане' && previousStatus !== 'Виконане') await accrueCashbackForOrder(order, order.docId);
+          else if (statusClass(select.value) === 'red') await reverseCashbackForOrder(order, order.docId);
+          const details = card?.querySelector(`[data-order-details="${order.docId}"]`);
+          if (details && !details.hidden) loadOrderCashback(order.docId, details);
+        } catch (cashbackError) { console.warn('Кешбек:', cashbackError.message); }
         select.disabled = false;
       } catch (error) { alert(`Не вдалося оновити статус або залишки складу: ${error.message}`); select.value = order.status; select.disabled = false; syncStatusChips(select) }
     });
@@ -1351,10 +1624,10 @@
       };
     }).filter(v => v.price !== null);
 
-    const renderPhotos = () => { preview.innerHTML = photoData.map((src, i) => `<div class="photo-item"><img src="${esc(src)}" alt="Фото ${i + 1}"><span class="photo-num">${i + 1}</span><div class="photo-controls"><button type="button" data-photo-up="${i}" ${i === 0 ? 'disabled' : ''} title="Перемістити вище">↑</button><button type="button" data-photo-down="${i}" ${i === photoData.length - 1 ? 'disabled' : ''} title="Перемістити нижче">↓</button><button type="button" data-photo-del="${i}" title="Видалити фото">×</button></div></div>`).join('') };
+    const renderPhotos = () => { preview.innerHTML = photoData.map((src, i) => `<div class="photo-item"><img src="${esc(resolveImageSrc(src))}" alt="Фото ${i + 1}"><span class="photo-num">${i + 1}</span><div class="photo-controls"><button type="button" data-photo-up="${i}" ${i === 0 ? 'disabled' : ''} title="Перемістити вище">↑</button><button type="button" data-photo-down="${i}" ${i === photoData.length - 1 ? 'disabled' : ''} title="Перемістити нижче">↓</button><button type="button" data-photo-del="${i}" title="Видалити фото">×</button></div></div>`).join('') };
     const movePhoto = (i, dir) => { const j = i + dir; if (j < 0 || j >= photoData.length) return; [photoData[i], photoData[j]] = [photoData[j], photoData[i]]; renderPhotos() };
     preview.addEventListener('click', e => { const up = e.target.closest('[data-photo-up]'), down = e.target.closest('[data-photo-down]'), del = e.target.closest('[data-photo-del]'); if (up) movePhoto(Number(up.dataset.photoUp), -1); else if (down) movePhoto(Number(down.dataset.photoDown), 1); else if (del) { photoData.splice(Number(del.dataset.photoDel), 1); renderPhotos() } });
-    const openModal = async (product = null, id = null) => { editingProductId = id; document.querySelector('#productModalTitle').textContent = product ? 'Редагувати товар' : 'Новий товар'; modal.hidden = false; await loadProductCategories(); variantList.innerHTML = ''; (Array.isArray(product?.variants) ? product.variants : []).forEach(v => addVariantRow(v)); if (product) { ['Name', 'Article', 'Description', 'Characteristics', 'Composition', 'Price'].forEach(k => { const el = document.querySelector('#product' + k); el.value = product[k.toLowerCase()] ?? '' }); document.querySelector('#productHeat').value = String(Math.min(5, Math.max(1, Number(product.heat ?? product.spicy ?? 3) || 3))); const selected = product.categoryIds || []; document.querySelectorAll('#productCategories option').forEach(o => o.selected = selected.includes(o.value)); photoData = product.images || [product.image].filter(Boolean); renderPhotos() } document.querySelector('#productName').focus() }, closeModal = () => { modal.hidden = true; form.reset(); photoData = []; editingProductId = null; preview.innerHTML = ''; variantList.innerHTML = '' };
+    const openModal = async (product = null, id = null) => { editingProductId = id; document.querySelector('#productModalTitle').textContent = product ? 'Редагувати товар' : 'Новий товар'; modal.hidden = false; await loadProductCategories(); variantList.innerHTML = ''; (Array.isArray(product?.variants) ? product.variants : []).forEach(v => addVariantRow(v)); if (product) { ['Name', 'Article', 'Description', 'Characteristics', 'Composition', 'Price'].forEach(k => { const el = document.querySelector('#product' + k); el.value = product[k.toLowerCase()] ?? '' }); document.querySelector('#productHeat').value = String(Math.min(5, Math.max(1, Number(product.heat ?? product.spicy ?? 3) || 3))); document.querySelector('#productHidden').checked = String(product.hidden) === 'true'; const selected = product.categoryIds || []; document.querySelectorAll('#productCategories option').forEach(o => o.selected = selected.includes(o.value)); photoData = product.images || [product.image].filter(Boolean); renderPhotos() } document.querySelector('#productName').focus() }, closeModal = () => { modal.hidden = true; form.reset(); photoData = []; editingProductId = null; preview.innerHTML = ''; variantList.innerHTML = '' };
     document.querySelector('#addProduct').addEventListener('click', openModal); document.querySelector('#closeProduct').addEventListener('click', closeModal); document.querySelector('#cancelProduct').addEventListener('click', closeModal); modal.addEventListener('click', e => { if (e.target === modal) closeModal() });
     photoInput.addEventListener('change', () => { Array.from(photoInput.files).forEach(file => { if (!file.type.startsWith('image/')) { alert('Можна завантажувати лише зображення'); return } if (file.size > 5 * 1024 * 1024) { alert('Розмір одного фото не може перевищувати 5 МБ'); return } const reader = new FileReader(); reader.onload = () => { photoData.push(reader.result); renderPhotos() }; reader.readAsDataURL(file) }); photoInput.value = '' });
     async function uploadProductPhotos(productId) {
@@ -1381,7 +1654,7 @@
                 const wasEditing = Boolean(editingProductId);
         const productRef = editingProductId ? doc(db, 'products', editingProductId) : doc(collection(db, 'products'));
         const existingImages = photoData.filter(photo => !/^data:image\//i.test(photo));
-        const data = { name: document.querySelector('#productName').value.trim(), article: document.querySelector('#productArticle').value.trim(), description: document.querySelector('#productDescription').value.trim(), characteristics: document.querySelector('#productCharacteristics').value.trim(), composition: document.querySelector('#productComposition').value.trim(), price: Number(document.querySelector('#productPrice').value), heat: Math.min(5, Math.max(1, Number(document.querySelector('#productHeat').value) || 3)), categoryIds: selectedCategories, images: existingImages, image: existingImages[0] || '', variants: collectVariants() };
+        const data = { name: document.querySelector('#productName').value.trim(), article: document.querySelector('#productArticle').value.trim(), description: document.querySelector('#productDescription').value.trim(), characteristics: document.querySelector('#productCharacteristics').value.trim(), composition: document.querySelector('#productComposition').value.trim(), price: Number(document.querySelector('#productPrice').value), heat: Math.min(5, Math.max(1, Number(document.querySelector('#productHeat').value) || 3)), categoryIds: selectedCategories, images: existingImages, image: existingImages[0] || '', variants: collectVariants(), hidden: document.querySelector('#productHidden').checked };
         if (wasEditing) await updateDoc(productRef, data); else await setDoc(productRef, { ...data, createdAt: serverTimestamp() });
         productSaved = true;
         editingProductId = productRef.id;
@@ -1398,11 +1671,23 @@
         if (productSaved) await loadProducts();
       } finally { save.disabled = false }
     });
-    productRoot.addEventListener('click', async e => { const button = e.target.closest('[data-edit-product]'); if (!button) return; const snapshot = await getDocs(collection(db, 'products')); const item = snapshot.docs.find(d => d.id === button.dataset.editProduct); if (item) openModal(item.data(), item.id) });
+    productRoot.addEventListener('click', async e => {
+      const editButton = e.target.closest('[data-edit-product]');
+      if (editButton) { const snapshot = await getDocs(collection(db, 'products')); const item = snapshot.docs.find(d => d.id === editButton.dataset.editProduct); if (item) openModal(item.data(), item.id); return }
+      const toggleButton = e.target.closest('[data-toggle-product-visibility]');
+      if (toggleButton) {
+        const p = productsCache.find(item => item.id === toggleButton.dataset.toggleProductVisibility);
+        if (!p) return;
+        toggleButton.disabled = true;
+        try { await updateDoc(doc(db, 'products', p.id), { hidden: !p.hidden }); await loadProducts() }
+        catch (error) { alert(`Не вдалося змінити видимість товару: ${error.message}`) }
+        finally { toggleButton.disabled = false }
+      }
+    });
 
     // ===== Склад: залишки KeyCRM + резерви =====
-    const stockRoot = document.querySelector('#stockList'), stockCount = document.querySelector('#stockCount'), stockPageEl = document.querySelector('#stockPage');
-    const STOCK_PAGE_SIZE = 15; let stockItems = [], stockPage = 0, reservedByProduct = new Map();
+    const stockRoot = document.querySelector('#stockList'), stockCount = document.querySelector('#stockCount');
+    let stockItems = [], reservedByProduct = new Map();
     async function loadStock() {
       const first = firstLoad('stock');
       const summary = document.querySelector('#stockSummary');
@@ -1428,7 +1713,7 @@
         stockCount.textContent = `Товарів: ${stockItems.length}`;
         restoreSummary(summary);
         stockRoot.removeAttribute('aria-busy');
-        stockPage = 0; renderStock(); renderMismatches(); loadLastSync();
+        pagerPos.stock = 1; renderStock(); renderMismatches(); loadLastSync();
       } catch (error) {
         stockCount.textContent = 'Помилка';
         if (first) { restoreSummary(summary); summary.hidden = true; showLoadError(stockRoot, `Не вдалося завантажити склад: ${error.message}`, loadStock); }
@@ -1451,21 +1736,28 @@
       document.querySelector('#stockSumFree').textContent = sum('free');
       setCount('Склад', stockItems.length);
       if (!stockItems.length) { stockRoot.innerHTML = '<div class="empty">Товарів ще немає</div>'; return }
-      const rows = stockItems.map(p => {
+      const q = pageSearch.value.trim().toLowerCase();
+      const list = stockItems.filter(p => {
+        const name = p.name || p.title || '';
+        const matchesQ = !q || [name, p.article, p.sku].join(' ').toLowerCase().includes(q);
+        const matchesGroup = !filter || level(numbers(p).free) === filter;
+        return matchesQ && matchesGroup;
+      });
+      if (!list.length) { stockRoot.innerHTML = '<div class="empty">Нічого не знайдено. Змініть пошук або фільтр.</div>'; return }
+      const { slice, page, totalPages } = paginate(list, 'stock');
+      const rows = slice.map(p => {
         const name = p.name || p.title || 'Без назви', { total, reserved, free } = numbers(p);
         const mismatch = p.skuMismatch ? ` · <span class="attention">${esc(p.skuMismatchMessage || 'Помилка зіставлення sku')}</span>` : '';
-        return `<div class="tr ${free < 0 ? 'negative' : ''}" data-search-row data-group="${level(free)}">
+        return `<div class="tr ${free < 0 ? 'negative' : ''}" data-group="${level(free)}">
           ${cell(`<b>${esc(name)}</b>`, esc(p.article || p.sku || '—') + mismatch)}
           ${cell(total, p.stockSyncedAt ? esc(date(p.stockSyncedAt)) : '')}
           ${cell(reserved)}${cell(`<b>${free}</b>`)}${cell(levelPill(free))}
           <button type="button" class="row-open" data-edit-stock="${esc(p.id)}" title="Редагувати залишок" aria-label="Редагувати залишок: ${esc(name)}">✎</button>
           ${arrow(`data-show-reservations="${esc(p.id)}"`, 'Хто тримає резерв: ' + name)}</div>`;
       }).join('');
-      stockRoot.innerHTML = sheet('2fr .8fr .8fr .8fr 1fr', ['Товар', 'Залишок', 'Резерв', 'Доступно', 'Наявність'], rows);
-      applyFilter();
+      stockRoot.innerHTML = sheet('2fr .8fr .8fr .8fr 1fr', ['Товар', 'Залишок', 'Резерв', 'Доступно', 'Наявність'], rows) + pagerBar('stock', page, totalPages);
     }
-    document.querySelector('#stockPrev').addEventListener('click', () => { if (stockPage > 0) { stockPage--; renderStock() } });
-    document.querySelector('#stockNext').addEventListener('click', () => { stockPage++; renderStock() });
+    PAGE_RERENDER.stock = renderStock;
     // Клік по резерву → хто його тримає
     const reservationsModal = document.querySelector('#reservationsModal');
     stockRoot.addEventListener('click', async e => {
@@ -1903,22 +2195,35 @@
       return [...codes.values()];
     }
     function updateDerivedCounts(orders) { setCount('Клієнти', groupClients(orders).length); setCount('Промо-коди', groupPromos(orders).length) }
-    async function loadClients() {
+    const CLIENTS_SHEET_COLS = '1.6fr 1fr .8fr .9fr 1fr', CLIENTS_SHEET_HEADS = ['Клієнт', 'Місто', 'Замовлень', 'Сума покупок', 'Тип'];
+    let customersCache = [];
+    function renderClients() {
       const root = document.querySelector('#clientsList'), counter = document.querySelector('#clientsCount');
+      counter.textContent = `Клієнтів: ${customersCache.length}`;
+      if (!customersCache.length) { root.innerHTML = '<div class="empty">Клієнтів ще немає</div>'; return }
+      const q = pageSearch.value.trim().toLowerCase();
+      const list = customersCache.filter(c => (!q || c.searchText.includes(q)) && (!filter || c.group === filter));
+      if (!list.length) { root.innerHTML = '<div class="empty">Нічого не знайдено. Змініть пошук або фільтр.</div>'; return }
+      const { slice, page, totalPages } = paginate(list, 'clients');
+      const rows = slice.map(c => `<div class="tr">
+        ${cell(`<b>${esc(c.name || 'Без імені')}</b>`, esc(c.phone || '—'))}${cell(esc(c.city || '—'))}${cell(c.count)}${cell(`${money(c.sum)} ₴`)}
+        ${cell(`<span class="badge ${c.count > 1 ? 'green' : 'blue'}">${c.count > 1 ? 'Постійний' : 'Новий клієнт'}</span>`)}
+        ${arrow(`data-client-orders="${esc(c.phone || c.name)}"`, 'Замовлення клієнта')}</div>`).join('');
+      root.innerHTML = sheet(CLIENTS_SHEET_COLS, CLIENTS_SHEET_HEADS, rows) + pagerBar('clients', page, totalPages);
+    }
+    PAGE_RERENDER.clients = renderClients;
+    async function loadClients() {
+      const root = document.querySelector('#clientsList');
       const first = firstLoad('clients');
-      if (first) { root.setAttribute('aria-busy', 'true'); root.innerHTML = sheet('1.6fr 1fr .8fr .9fr 1fr', ['Клієнт', 'Місто', 'Замовлень', 'Сума покупок', 'Тип'], skeleton('rows', 6, { cols: 5 })); }
+      if (first) { root.setAttribute('aria-busy', 'true'); root.innerHTML = sheet(CLIENTS_SHEET_COLS, CLIENTS_SHEET_HEADS, skeleton('rows', 6, { cols: 5 })); }
       try {
         const clients = groupClients(await fetchOrders());
-        counter.textContent = `Клієнтів: ${clients.length}`; setCount('Клієнти', clients.length);
-        const rows = clients.map(c => `<div class="tr" data-search-row data-group="${c.count > 1 ? 'regular' : 'first'}">
-          ${cell(`<b>${esc(c.name || 'Без імені')}</b>`, esc(c.phone || '—'))}${cell(esc(c.city || '—'))}${cell(c.count)}${cell(`${money(c.sum)} ₴`)}
-          ${cell(`<span class="badge ${c.count > 1 ? 'green' : 'blue'}">${c.count > 1 ? 'Постійний' : 'Новий клієнт'}</span>`)}
-          ${arrow(`data-client-orders="${esc(c.phone || c.name)}"`, 'Замовлення клієнта')}</div>`).join('');
+        customersCache = clients.map(c => ({ ...c, group: c.count > 1 ? 'regular' : 'first', searchText: [c.name, c.phone, c.city].join(' ').toLowerCase() }));
+        setCount('Клієнти', customersCache.length);
         root.removeAttribute('aria-busy');
-        root.innerHTML = clients.length ? sheet('1.6fr 1fr .8fr .9fr 1fr', ['Клієнт', 'Місто', 'Замовлень', 'Сума покупок', 'Тип'], rows) : '<div class="empty">Клієнтів ще немає</div>';
-        applyFilter();
+        renderClients();
       } catch (error) {
-        counter.textContent = 'Помилка';
+        document.querySelector('#clientsCount').textContent = 'Помилка';
         if (first) showLoadError(root, `Не вдалося завантажити клієнтів: ${error.message}`, loadClients);
       }
     }
@@ -1943,6 +2248,840 @@
     document.querySelector('#clientsRefresh').addEventListener('click', e => withBusyButton(e.currentTarget, 'Оновлення…', loadClients));
     document.querySelector('#promoRefresh').addEventListener('click', e => withBusyButton(e.currentTarget, 'Оновлення…', loadPromo));
 
+    // ===== Промокоди (створення й керування) =====
+    const PROMO_CODE_PATTERN = /^[A-Z0-9]{3,20}$/;
+    let promoCodesCache = [];
+    function promoTypeLabel(p) {
+      if (p.type === 'free_shipping') return 'Безкоштовна доставка';
+      if (p.type === 'percent') return `${Number(p.value) || 0}% знижки`;
+      return `${money(p.value)} ₴ знижки`;
+    }
+    function promoConditionsLabel(p) {
+      const parts = [];
+      if (p.minOrderTotal != null && p.minOrderTotal !== '') parts.push(`від ${money(p.minOrderTotal)} ₴`);
+      if (p.type !== 'free_shipping' && p.maxDiscountAmount != null && p.maxDiscountAmount !== '') parts.push(`макс. знижка ${money(p.maxDiscountAmount)} ₴`);
+      if (p.usesPerCustomer != null && p.usesPerCustomer !== '') parts.push(`${p.usesPerCustomer} на людину`);
+      return parts.length ? esc(parts.join(' · ')) : '<span class="muted">без умов</span>';
+    }
+    function promoCodeRow(p) {
+      const used = Number(p.usedCount || 0);
+      const hasLimit = p.maxUses != null && p.maxUses !== '';
+      const usedMain = hasLimit ? `${used} / ${Number(p.maxUses)}` : `${used} / необмежено`;
+      const usedSub = hasLimit ? `Лишилось: ${Math.max(0, Number(p.maxUses) - used)}` : '';
+      return `<div class="tr">
+        ${cell(`<b>${esc(p.code)}</b>`, p.active === false ? '<span class="badge red">Зупинено</span>' : '<span class="badge green">Активний</span>')}
+        ${cell(esc(promoTypeLabel(p)))}
+        ${cell(promoConditionsLabel(p))}
+        ${cell(usedMain, usedSub)}
+        ${cell(p.comment ? esc(p.comment) : '<span class="muted">—</span>')}
+        <div style="display:flex;gap:6px;justify-content:flex-end;align-self:center">
+          <button type="button" class="row-open" data-edit-promo="${esc(p.code)}" title="Редагувати" aria-label="Редагувати ${esc(p.code)}">✎</button>
+          <button type="button" class="row-open" data-toggle-promo="${esc(p.code)}" title="${p.active === false ? 'Увімкнути' : 'Зупинити'}" aria-label="${p.active === false ? 'Увімкнути' : 'Зупинити'} ${esc(p.code)}">${p.active === false ? '▶' : '⏸'}</button>
+          <button type="button" class="row-open" data-delete-promo="${esc(p.code)}" title="Видалити" aria-label="Видалити ${esc(p.code)}">🗑</button>
+        </div>
+      </div>`;
+    }
+    const PROMO_CODES_SHEET_COLS = '1.1fr 1.2fr 1.7fr 1fr 1.8fr', PROMO_CODES_SHEET_HEADS = ['Код', 'Тип і знижка', 'Умови', 'Використано', 'Коментар'];
+    function renderPromoCodes() {
+      const root = document.querySelector('#promoCodesList'), counter = document.querySelector('#promoCodesCount');
+      counter.textContent = `Промокодів: ${promoCodesCache.length}`;
+      if (!promoCodesCache.length) { root.innerHTML = '<div class="empty">Промокодів ще немає</div>'; return }
+      const q = pageSearch.value.trim().toLowerCase();
+      const list = promoCodesCache.filter(p => !q || (p.code + ' ' + (p.comment || '')).toLowerCase().includes(q));
+      if (!list.length) { root.innerHTML = '<div class="empty">Нічого не знайдено. Змініть пошук.</div>'; return }
+      const { slice, page, totalPages } = paginate(list, 'promoCodes');
+      root.innerHTML = sheet(PROMO_CODES_SHEET_COLS, PROMO_CODES_SHEET_HEADS, slice.map(promoCodeRow).join('')) + pagerBar('promoCodes', page, totalPages);
+    }
+    PAGE_RERENDER.promoCodes = renderPromoCodes;
+    async function loadPromoCodes() {
+      const root = document.querySelector('#promoCodesList');
+      const first = firstLoad('promoCodes');
+      if (first) { root.setAttribute('aria-busy', 'true'); root.innerHTML = sheet(PROMO_CODES_SHEET_COLS, PROMO_CODES_SHEET_HEADS, skeleton('rows', 4, { cols: 5, sub: false })); }
+      try {
+        const snapshot = await getDocs(collection(db, 'promoCodes'));
+        promoCodesCache = snapshot.docs.map(d => ({ ...d.data(), code: d.id })).sort((a, b) => a.code.localeCompare(b.code));
+        root.removeAttribute('aria-busy');
+        renderPromoCodes();
+      } catch (error) {
+        document.querySelector('#promoCodesCount').textContent = 'Помилка';
+        if (first) showLoadError(root, `Не вдалося завантажити промокоди: ${error.message}`, loadPromoCodes);
+      }
+    }
+    window.loadPromoCodes = loadPromoCodes;
+
+    const promoCodeModal = document.querySelector('#promoCodeModal'), promoCodeForm = document.querySelector('#promoCodeForm');
+    const promoCodeValueInput = document.querySelector('#promoCodeValue'), promoCodeTypeSelect = document.querySelector('#promoCodeType'), promoCodeValueWrap = document.querySelector('#promoCodeValueWrap'), promoCodeMaxDiscountWrap = document.querySelector('#promoCodeMaxDiscountWrap');
+    let editingPromoCode = null;
+    function syncPromoCodeValueField() {
+      const isFreeShipping = promoCodeTypeSelect.value === 'free_shipping';
+      promoCodeValueWrap.hidden = isFreeShipping;
+      promoCodeMaxDiscountWrap.hidden = isFreeShipping;
+      document.querySelector('#promoCodeDiscountValue').required = !isFreeShipping;
+      if (isFreeShipping) document.querySelector('#promoCodeMaxDiscount').value = '';
+    }
+    promoCodeTypeSelect.addEventListener('change', syncPromoCodeValueField);
+    function openPromoCodeModal(code) {
+      promoCodeForm.reset();
+      document.querySelector('#promoCodeMessage').textContent = '';
+      const promo = code ? promoCodesCache.find(p => p.code === code) : null;
+      editingPromoCode = promo ? promo.code : null;
+      document.querySelector('#promoCodeModalTitle').textContent = promo ? `Промокод ${promo.code}` : 'Новий промокод';
+      promoCodeValueInput.value = promo ? promo.code : '';
+      promoCodeValueInput.disabled = !!promo;
+      promoCodeTypeSelect.value = promo ? promo.type : 'percent';
+      document.querySelector('#promoCodeDiscountValue').value = promo && promo.value != null ? promo.value : '';
+      document.querySelector('#promoCodeMaxDiscount').value = promo && promo.maxDiscountAmount != null ? promo.maxDiscountAmount : '';
+      document.querySelector('#promoCodeMinOrder').value = promo && promo.minOrderTotal != null ? promo.minOrderTotal : '';
+      document.querySelector('#promoCodeMaxUses').value = promo && promo.maxUses != null ? promo.maxUses : '';
+      document.querySelector('#promoCodeUsesPerCustomer').value = promo && promo.usesPerCustomer != null ? promo.usesPerCustomer : '';
+      document.querySelector('#promoCodeComment').value = promo ? promo.comment || '' : '';
+      document.querySelector('#promoCodeActive').checked = !promo || promo.active !== false;
+      syncPromoCodeValueField();
+      promoCodeModal.hidden = false;
+      (promo ? promoCodeTypeSelect : promoCodeValueInput).focus();
+    }
+    const closePromoCodeModal = () => { promoCodeModal.hidden = true; promoCodeForm.reset(); editingPromoCode = null };
+    document.querySelector('#addPromoCode').addEventListener('click', () => openPromoCodeModal(null));
+    document.querySelector('#closePromoCode').addEventListener('click', closePromoCodeModal);
+    document.querySelector('#cancelPromoCode').addEventListener('click', closePromoCodeModal);
+    promoCodeModal.addEventListener('click', e => { if (e.target === promoCodeModal) closePromoCodeModal() });
+    promoCodeForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const message = document.querySelector('#promoCodeMessage');
+      message.textContent = '';
+      const button = e.submitter;
+      button.disabled = true;
+      try {
+        const code = promoCodeValueInput.value.trim().toUpperCase();
+        if (!PROMO_CODE_PATTERN.test(code)) throw new Error('Код: лише латинські літери та цифри, 3–20 символів');
+        const type = promoCodeTypeSelect.value;
+        const numOrNull = value => { const n = Number(value); return value === '' || !Number.isFinite(n) ? null : n };
+        const value = type === 'free_shipping' ? 0 : numOrNull(document.querySelector('#promoCodeDiscountValue').value);
+        if (type !== 'free_shipping' && (value == null || value <= 0)) throw new Error('Вкажіть значення знижки більше нуля');
+        if (type === 'percent' && value > 100) throw new Error('Відсоток знижки не може перевищувати 100');
+        const data = {
+          code,
+          type,
+          value,
+          maxDiscountAmount: numOrNull(document.querySelector('#promoCodeMaxDiscount').value),
+          minOrderTotal: numOrNull(document.querySelector('#promoCodeMinOrder').value),
+          maxUses: numOrNull(document.querySelector('#promoCodeMaxUses').value),
+          usesPerCustomer: numOrNull(document.querySelector('#promoCodeUsesPerCustomer').value),
+          comment: document.querySelector('#promoCodeComment').value.trim().slice(0, 300),
+          active: document.querySelector('#promoCodeActive').checked,
+          updatedAt: serverTimestamp()
+        };
+        const ref = doc(db, 'promoCodes', code);
+        if (editingPromoCode) {
+          await updateDoc(ref, data);
+        } else {
+          const existing = await getDoc(ref);
+          if (existing.exists()) throw new Error(`Промокод ${code} уже існує`);
+          await setDoc(ref, { ...data, usedCount: 0, createdAt: serverTimestamp() });
+        }
+        closePromoCodeModal();
+        await loadPromoCodes();
+      } catch (error) {
+        message.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+    document.querySelector('#promoCodesList').addEventListener('click', async e => {
+      const editButton = e.target.closest('[data-edit-promo]');
+      if (editButton) return openPromoCodeModal(editButton.dataset.editPromo);
+      const toggleButton = e.target.closest('[data-toggle-promo]');
+      if (toggleButton) {
+        const promo = promoCodesCache.find(p => p.code === toggleButton.dataset.togglePromo);
+        if (!promo) return;
+        toggleButton.disabled = true;
+        try { await updateDoc(doc(db, 'promoCodes', promo.code), { active: promo.active === false, updatedAt: serverTimestamp() }); await loadPromoCodes() }
+        catch (error) { alert(`Не вдалося змінити стан промокоду: ${error.message}`) }
+        finally { toggleButton.disabled = false }
+        return;
+      }
+      const deleteButton = e.target.closest('[data-delete-promo]');
+      if (deleteButton) {
+        const code = deleteButton.dataset.deletePromo;
+        if (!confirm(`Видалити промокод ${code}? Дію не можна скасувати.`)) return;
+        deleteButton.disabled = true;
+        try { await deleteDoc(doc(db, 'promoCodes', code)); await loadPromoCodes() }
+        catch (error) { alert(`Не вдалося видалити промокод: ${error.message}`) }
+        finally { deleteButton.disabled = false }
+      }
+    });
+
+    // ===== Кешбек =====
+    // Чисті функції нарахування/рівнів — той самий розрахунок, що й у
+    // functions/src/cashback.js (сервер, авто-НП), продубльований тут для ручної
+    // зміни статусу замовлення, так само як stock.js/admin.html дублюють логіку складу.
+    const CASHBACK_DEFAULTS = {
+      tiers: [
+        { id: 'start', name: 'Старт', min: 0, max: 1499, rate: 0.03 },
+        { id: 'regular', name: 'Постійний', min: 1500, max: 3999, rate: 0.05 },
+        { id: 'fan', name: 'Фанат гострого', min: 4000, max: null, rate: 0.07 }
+      ],
+      promoRate: 0.10, promoStartAt: '', promoEndAt: '',
+      maxAccrualPerOrder: 300, redeemMaxPercent: 20, redeemMinOrderTotal: 300,
+      activationDays: 7, expiryDays: 90, refundMinDays: 30, visibleOnSite: true
+    };
+    const CASHBACK_TYPE_LABEL = { accrual: 'Нарахування', redeem: 'Списання', cancel_reverse: 'Анулювання', refund_reverse: 'Повернення', expire: 'Згорання', activate: 'Активація', debt_offset: 'Погашення боргу', manual_accrual: 'Ручне нарахування', manual_redeem: 'Ручне списання' };
+    const CASHBACK_TYPE_SIGN = { accrual: '+', refund_reverse: '+', manual_accrual: '+', activate: '', debt_offset: '', redeem: '−', cancel_reverse: '−', expire: '−', manual_redeem: '−' };
+    const cashbackClientKey = phone => String(phone || '').replace(/\D/g, '').slice(-9);
+    function cashbackTierFor(tiers, sum) {
+      const list = Array.isArray(tiers) && tiers.length ? tiers : CASHBACK_DEFAULTS.tiers;
+      const value = Math.max(0, Number(sum) || 0);
+      const sorted = [...list].sort((a, b) => Number(a.min) - Number(b.min));
+      let picked = sorted[0];
+      for (const t of sorted) if (value >= Number(t.min)) picked = t;
+      return picked;
+    }
+    function cashbackActivePromoRate(settings, now) {
+      const rate = Number(settings.promoRate);
+      if (!rate || !settings.promoStartAt || !settings.promoEndAt) return null;
+      const start = new Date(settings.promoStartAt + 'T00:00:00'), end = new Date(settings.promoEndAt + 'T23:59:59');
+      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null;
+      return now >= start && now <= end ? rate : null;
+    }
+    function cashbackAccrualAmount(netBase, rate, maxPerOrder) {
+      const base = Math.max(0, Number(netBase) || 0);
+      return Math.max(0, Math.min(Math.floor(base * (Number(rate) || 0)), Number(maxPerOrder) || 0));
+    }
+    async function loadCashbackSettingsDoc() {
+      const snapshot = await getDoc(doc(db, 'cashbackSettings', 'global'));
+      return { ...CASHBACK_DEFAULTS, ...(snapshot.exists() ? snapshot.data() : {}) };
+    }
+    const cashbackEntryTime = entry => { const v = entry && entry.at; if (!v) return 0; const d = v.toDate ? v.toDate() : new Date(v); return d.getTime() || 0 };
+    function cashbackHistoryRow(entry) {
+      const sign = CASHBACK_TYPE_SIGN[entry.type] || '';
+      return `<div class="resv-row"><span>${esc(date(entry.at))} · ${esc(CASHBACK_TYPE_LABEL[entry.type] || entry.type)}${entry.orderNumber ? ' · № ' + esc(entry.orderNumber) : ''}${entry.comment ? ' · ' + esc(entry.comment) : ''}${entry.test ? ' · <span class="badge warn">ТЕСТ</span>' : ''}</span><span>${sign}${money(entry.amount)} · ${esc(entry.by || '—')}</span></div>`;
+    }
+
+    // Нарахування при переведенні замовлення у «Виконане» — ідемпотентне
+    // (прапорець cashbackAccrued на замовленні), ту саму дію сервер виконує
+    // в syncOrderTracking при автозавершенні через Нову Пошту.
+    async function accrueCashbackForOrder(order, orderId) {
+      if (order.cashbackAccrued) return;
+      const clientKey = cashbackClientKey(order.phone);
+      if (!clientKey) return;
+      const settings = await loadCashbackSettingsDoc();
+      const redeemed = Number(order.cashbackRedeemed) || 0;
+      const netBase = Math.max(0, (Number(order.total) || 0) - redeemed);
+      const since = Date.now() - 365 * 86400000;
+      const purchaseSum12m = ordersCache.reduce((sum, o) => {
+        if (cashbackClientKey(o.phone) !== clientKey) return sum;
+        const t = orderTime(o);
+        if (!t || t < since || statusClass(o.status) === 'red') return sum;
+        return sum + (Number(o.total) || 0);
+      }, 0);
+      const tier = cashbackTierFor(settings.tiers, purchaseSum12m);
+      const promoRate = cashbackActivePromoRate(settings, new Date());
+      const rate = promoRate != null ? promoRate : Number(tier.rate) || 0;
+      const rawAmount = cashbackAccrualAmount(netBase, rate, settings.maxAccrualPerOrder);
+
+      const orderRef = doc(db, 'orders', orderId);
+      const clientRef = doc(db, 'cashbackClients', clientKey);
+      const activeLotsSnap = await getDocs(query(collection(db, 'cashbackLots'), where('clientKey', '==', clientKey), where('status', '==', 'active')));
+      const who = auth.currentUser?.email || 'admin';
+      await runTransaction(db, async transaction => {
+        const [orderSnap, clientSnap] = await Promise.all([transaction.get(orderRef), transaction.get(clientRef)]);
+        if (!orderSnap.exists() || orderSnap.data().cashbackAccrued) return;
+        const client = clientSnap.exists() ? clientSnap.data() : { balanceActive: 0, balancePending: 0, debt: 0 };
+        const debt = Number(client.debt) || 0;
+        let amount = rawAmount, debtOffset = 0;
+        if (debt > 0 && amount > 0) { debtOffset = Math.min(debt, amount); amount -= debtOffset; }
+        const now = new Date();
+        const lotRef = doc(collection(db, 'cashbackLots'));
+        if (amount > 0) {
+          const activatesAt = new Date(now.getTime() + (Number(settings.activationDays) || 7) * 86400000).toISOString();
+          transaction.set(lotRef, {
+            clientKey, phone: order.phone, name: order.name || '',
+            orderId, orderNumber: order.orderNumber || order.id || orderId,
+            amountOriginal: amount, remaining: amount, status: 'pending', rate,
+            source: 'order', accruedAt: now.toISOString(), activatesAt, expiresAt: null, test: false, by: who
+          });
+          transaction.set(doc(collection(db, 'cashbackLedger')), {
+            clientKey, phone: order.phone, name: order.name || '', type: 'accrual', amount,
+            orderId, orderNumber: order.orderNumber || order.id || orderId,
+            statusLabel: 'Очікує', comment: '', by: who, at: serverTimestamp(), test: false, lotId: lotRef.id
+          });
+          const newExpiry = new Date(now.getTime() + (Number(settings.expiryDays) || 90) * 86400000).toISOString();
+          activeLotsSnap.docs.forEach(d => transaction.update(d.ref, { expiresAt: newExpiry }));
+        }
+        if (debtOffset > 0) {
+          transaction.set(doc(collection(db, 'cashbackLedger')), {
+            clientKey, phone: order.phone, name: order.name || '', type: 'debt_offset', amount: debtOffset,
+            orderId, orderNumber: order.orderNumber || order.id || orderId,
+            statusLabel: 'Погашення боргу', comment: '', by: who, at: serverTimestamp(), test: false
+          });
+        }
+        transaction.set(clientRef, {
+          clientKey, phone: order.phone, name: order.name || '',
+          balanceActive: Number(client.balanceActive) || 0,
+          balancePending: (Number(client.balancePending) || 0) + amount,
+          debt: Math.max(0, debt - debtOffset),
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+        transaction.set(orderRef, { cashbackAccrued: true, cashbackAccrualAmount: amount, cashbackLotId: amount > 0 ? lotRef.id : '' }, { merge: true });
+      });
+      order.cashbackAccrued = true; order.cashbackAccrualAmount = rawAmount;
+    }
+
+    // Скасування/відмова: анулює незужитий залишок нарахованого лоту (а якщо
+    // частину вже витрачено — переносить у борг), і повертає списані бонуси
+    // новим активним лотом (щонайменше refundMinDays).
+    async function reverseCashbackForOrder(order, orderId) {
+      if (order.cashbackReversed) return;
+      const clientKey = cashbackClientKey(order.phone);
+      if (!clientKey) return;
+      const hasAccrual = !!order.cashbackLotId;
+      const redeemed = Number(order.cashbackRedeemed) || 0;
+      if (!hasAccrual && !redeemed) return;
+      const who = auth.currentUser?.email || 'admin';
+      const clientRef = doc(db, 'cashbackClients', clientKey);
+      const orderRef = doc(db, 'orders', orderId);
+      const lotRef = hasAccrual ? doc(db, 'cashbackLots', order.cashbackLotId) : null;
+      const settings = await loadCashbackSettingsDoc();
+      await runTransaction(db, async transaction => {
+        const [orderSnap, clientSnap, lotSnap] = await Promise.all([
+          transaction.get(orderRef), transaction.get(clientRef),
+          lotRef ? transaction.get(lotRef) : Promise.resolve(null)
+        ]);
+        if (!orderSnap.exists() || orderSnap.data().cashbackReversed) return;
+        const client = clientSnap.exists() ? clientSnap.data() : { balanceActive: 0, balancePending: 0, debt: 0 };
+        let balanceActive = Number(client.balanceActive) || 0, balancePending = Number(client.balancePending) || 0, debt = Number(client.debt) || 0;
+        if (lotSnap && lotSnap.exists()) {
+          const lot = lotSnap.data(), remaining = Number(lot.remaining) || 0;
+          const spent = Math.max(0, (Number(lot.amountOriginal) || 0) - remaining);
+          if (lot.status === 'pending') balancePending = Math.max(0, balancePending - remaining);
+          else if (lot.status === 'active') balanceActive = Math.max(0, balanceActive - remaining);
+          if (spent > 0) debt += spent;
+          transaction.update(lotRef, { status: 'cancelled', remaining: 0 });
+          transaction.set(doc(collection(db, 'cashbackLedger')), {
+            clientKey, phone: order.phone, name: order.name || '', type: 'cancel_reverse', amount: remaining,
+            orderId, orderNumber: order.orderNumber || order.id || orderId,
+            statusLabel: 'Анульовано', comment: 'Скасування замовлення', by: who, at: serverTimestamp(), test: false
+          });
+        }
+        if (redeemed > 0) {
+          const now = new Date();
+          const refundLotRef = doc(collection(db, 'cashbackLots'));
+          const expiresAt = new Date(now.getTime() + (Number(settings.refundMinDays) || 30) * 86400000).toISOString();
+          transaction.set(refundLotRef, {
+            clientKey, phone: order.phone, name: order.name || '',
+            orderId, orderNumber: order.orderNumber || order.id || orderId,
+            amountOriginal: redeemed, remaining: redeemed, status: 'active', rate: null,
+            source: 'refund', accruedAt: now.toISOString(), activatesAt: null, expiresAt, test: false, by: who
+          });
+          balanceActive += redeemed;
+          transaction.set(doc(collection(db, 'cashbackLedger')), {
+            clientKey, phone: order.phone, name: order.name || '', type: 'refund_reverse', amount: redeemed,
+            orderId, orderNumber: order.orderNumber || order.id || orderId,
+            statusLabel: 'Повернуто', comment: 'Скасування замовлення', by: who, at: serverTimestamp(), test: false, lotId: refundLotRef.id
+          });
+        }
+        transaction.set(clientRef, { clientKey, phone: order.phone, name: order.name || '', balanceActive, balancePending, debt, updatedAt: serverTimestamp() }, { merge: true });
+        transaction.update(orderRef, { cashbackReversed: true });
+      });
+      order.cashbackReversed = true;
+    }
+
+    // Списання (FIFO з найстаріших активних лотів) — спільне для списання з
+    // конкретного замовлення й для ручного списання з картки клієнта.
+    async function redeemCashbackBonuses({ clientKey, phone, name, amount, comment, orderId, orderNumber, type, actor }) {
+      const amt = Math.floor(Number(amount) || 0);
+      if (amt <= 0) throw new Error('Вкажіть суму списання');
+      const clientRef = doc(db, 'cashbackClients', clientKey);
+      const lotsSnap = await getDocs(query(collection(db, 'cashbackLots'), where('clientKey', '==', clientKey), where('status', '==', 'active'), orderBy('accruedAt', 'asc')));
+      const lotRefs = lotsSnap.docs.map(d => d.ref);
+      await runTransaction(db, async transaction => {
+        const clientSnap = await transaction.get(clientRef);
+        const lotSnaps = lotRefs.length ? await Promise.all(lotRefs.map(r => transaction.get(r))) : [];
+        const client = clientSnap.exists() ? clientSnap.data() : { balanceActive: 0 };
+        const balance = Number(client.balanceActive) || 0;
+        if (amt > balance) throw new Error(`Недостатньо бонусів: доступно ${balance}`);
+        let remainingToConsume = amt;
+        for (const snap of lotSnaps) {
+          if (remainingToConsume <= 0) break;
+          if (!snap.exists()) continue;
+          const lot = snap.data();
+          if (lot.status !== 'active') continue;
+          const take = Math.min(Number(lot.remaining) || 0, remainingToConsume);
+          if (take <= 0) continue;
+          remainingToConsume -= take;
+          const nextRemaining = (Number(lot.remaining) || 0) - take;
+          transaction.update(snap.ref, nextRemaining <= 0 ? { remaining: 0, status: 'spent' } : { remaining: nextRemaining });
+        }
+        if (remainingToConsume > 0) throw new Error('Недостатньо активних бонусів для списання');
+        transaction.set(clientRef, { clientKey, phone: phone || client.phone || '', name: name || client.name || '', balanceActive: balance - amt, updatedAt: serverTimestamp() }, { merge: true });
+        transaction.set(doc(collection(db, 'cashbackLedger')), {
+          clientKey, phone: phone || client.phone || '', name: name || client.name || '',
+          type, amount: amt, orderId: orderId || '', orderNumber: orderNumber || '',
+          statusLabel: 'Списано', comment: comment || '', by: actor, at: serverTimestamp(), test: false
+        });
+      });
+    }
+    // Ручне нарахування — одразу активним лотом (без очікування 7 днів), бо це
+    // явна дія адміністратора, а не підтвердження отримання замовлення.
+    async function manualAccrueCashback({ clientKey, phone, name, amount, comment, actor }) {
+      const now = new Date();
+      const settings = await loadCashbackSettingsDoc();
+      const clientRef = doc(db, 'cashbackClients', clientKey);
+      const lotRef = doc(collection(db, 'cashbackLots'));
+      const expiresAt = new Date(now.getTime() + (Number(settings.expiryDays) || 90) * 86400000).toISOString();
+      await runTransaction(db, async transaction => {
+        const clientSnap = await transaction.get(clientRef);
+        const client = clientSnap.exists() ? clientSnap.data() : { balanceActive: 0, balancePending: 0, debt: 0 };
+        transaction.set(lotRef, { clientKey, phone, name: name || '', orderId: '', orderNumber: '', amountOriginal: amount, remaining: amount, status: 'active', rate: null, source: 'manual', accruedAt: now.toISOString(), activatesAt: null, expiresAt, test: false, by: actor });
+        transaction.set(doc(collection(db, 'cashbackLedger')), { clientKey, phone, name: name || '', type: 'manual_accrual', amount, orderId: '', orderNumber: '', statusLabel: 'Активний', comment, by: actor, at: serverTimestamp(), test: false, lotId: lotRef.id });
+        transaction.set(clientRef, { clientKey, phone: phone || client.phone || '', name: name || client.name || '', balanceActive: (Number(client.balanceActive) || 0) + amount, balancePending: Number(client.balancePending) || 0, debt: Number(client.debt) || 0, updatedAt: serverTimestamp() }, { merge: true });
+      });
+    }
+
+    // ===== Верхні плитки =====
+    async function renderCashbackTiles() {
+      const tilesEl = document.querySelector('#cashbackTiles');
+      skelSummary(tilesEl, 4);
+      try {
+        const [clientsSnap, ledgerSnap] = await Promise.all([getDocs(collection(db, 'cashbackClients')), getDocs(collection(db, 'cashbackLedger'))]);
+        const clients = clientsSnap.docs.map(d => d.data());
+        const activeTotal = clients.reduce((s, c) => s + (Number(c.balanceActive) || 0), 0);
+        const pendingTotal = clients.reduce((s, c) => s + (Number(c.balancePending) || 0), 0);
+        const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
+        const entries = ledgerSnap.docs.map(d => d.data());
+        const accruedMonth = entries.filter(e => (e.type === 'accrual' || e.type === 'manual_accrual') && cashbackEntryTime(e) >= monthStart.getTime()).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+        const redeemedMonth = entries.filter(e => (e.type === 'redeem' || e.type === 'manual_redeem') && cashbackEntryTime(e) >= monthStart.getTime()).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+        restoreSummary(tilesEl);
+        document.querySelector('#cbActiveTotal').textContent = money(activeTotal);
+        document.querySelector('#cbPendingTotal').textContent = money(pendingTotal);
+        document.querySelector('#cbAccruedMonth').textContent = money(accruedMonth);
+        document.querySelector('#cbRedeemedMonth').textContent = money(redeemedMonth);
+      } catch (error) { restoreSummary(tilesEl); console.warn('Кешбек тайли:', error.message) }
+    }
+
+    // ===== Вкладка «Клієнти» =====
+    const CASHBACK_CLIENTS_SHEET_COLS = '1.3fr .9fr 1fr .8fr .8fr .9fr', CASHBACK_CLIENTS_SHEET_HEADS = ['Клієнт', 'Рівень', 'Покупки за 12 міс', 'Активні', 'Очікують', 'Згорання'];
+    let cashbackClientsCache = [];
+    function cashbackClientRow(c) {
+      return `<div class="tr">
+        ${cell(`<b>${esc(c.name || 'Без імені')}</b>`, esc(c.phone || '—'))}
+        ${cell(`<span class="badge blue">${esc(c.tierName)}</span>`)}
+        ${cell(`${money(c.purchaseSum12m)} ₴`)}
+        ${cell(`<b>${money(c.balanceActive)}</b>${c.debt ? `<div class="sub attention">Борг: ${money(c.debt)}</div>` : ''}`)}
+        ${cell(money(c.balancePending))}
+        ${cell(c.nextExpiryAt ? esc(date(c.nextExpiryAt)) : '—')}
+        ${arrow(`data-cashback-client="${esc(c.clientKey)}"`, 'Клієнт ' + (c.name || c.phone))}</div>`;
+    }
+    function renderCashbackClients() {
+      const root = document.querySelector('#cashbackClientsList'), counter = document.querySelector('#cashbackClientsCount');
+      counter.textContent = `Клієнтів: ${cashbackClientsCache.length}`;
+      if (!cashbackClientsCache.length) { root.innerHTML = '<div class="empty">Клієнтів ще немає</div>'; return }
+      const q = pageSearch.value.trim().toLowerCase();
+      const list = cashbackClientsCache.filter(c => (!q || [c.name, c.phone].join(' ').toLowerCase().includes(q)) && (!filter || c.tierId === filter));
+      if (!list.length) { root.innerHTML = '<div class="empty">Нічого не знайдено. Змініть пошук або фільтр.</div>'; return }
+      const { slice, page, totalPages } = paginate(list, 'cashbackClients');
+      root.innerHTML = sheet(CASHBACK_CLIENTS_SHEET_COLS, CASHBACK_CLIENTS_SHEET_HEADS, slice.map(cashbackClientRow).join('')) + pagerBar('cashbackClients', page, totalPages);
+    }
+    PAGE_RERENDER.cashbackClients = renderCashbackClients;
+    async function loadCashbackClients() {
+      const root = document.querySelector('#cashbackClientsList');
+      const first = firstLoad('cashbackClients');
+      if (first) { root.setAttribute('aria-busy', 'true'); root.innerHTML = sheet(CASHBACK_CLIENTS_SHEET_COLS, CASHBACK_CLIENTS_SHEET_HEADS, skeleton('rows', 6, { cols: 6 })); }
+      try {
+        const [orders, clientsSnap, settings, activeLotsSnap] = await Promise.all([
+          fetchOrders(), getDocs(collection(db, 'cashbackClients')), loadCashbackSettingsDoc(),
+          getDocs(query(collection(db, 'cashbackLots'), where('status', '==', 'active')))
+        ]);
+        const since = Date.now() - 365 * 86400000;
+        const grouped = new Map();
+        orders.forEach(o => {
+          const key = cashbackClientKey(o.phone);
+          if (!key) return;
+          const entry = grouped.get(key) || { clientKey: key, phone: o.phone, name: o.name, purchaseSum12m: 0 };
+          if (o.name) entry.name = o.name;
+          if (o.phone) entry.phone = o.phone;
+          const t = orderTime(o);
+          if (t >= since && statusClass(o.status) !== 'red') entry.purchaseSum12m += Number(o.total) || 0;
+          grouped.set(key, entry);
+        });
+        clientsSnap.docs.forEach(d => { if (!grouped.has(d.id)) { const data = d.data(); grouped.set(d.id, { clientKey: d.id, phone: data.phone || '', name: data.name || '', purchaseSum12m: 0 }) } });
+        const balances = new Map(clientsSnap.docs.map(d => [d.id, d.data()]));
+        const nextExpiryByClient = new Map();
+        activeLotsSnap.docs.forEach(d => {
+          const lot = d.data(); if (!lot.expiresAt) return;
+          const current = nextExpiryByClient.get(lot.clientKey);
+          if (!current || lot.expiresAt < current) nextExpiryByClient.set(lot.clientKey, lot.expiresAt);
+        });
+        cashbackClientsCache = [...grouped.values()].map(c => {
+          const bal = balances.get(c.clientKey) || {};
+          const tier = cashbackTierFor(settings.tiers, c.purchaseSum12m);
+          return { ...c, tierId: tier.id, tierName: tier.name, balanceActive: Number(bal.balanceActive) || 0, balancePending: Number(bal.balancePending) || 0, debt: Number(bal.debt) || 0, nextExpiryAt: nextExpiryByClient.get(c.clientKey) || null };
+        }).sort((a, b) => b.balanceActive - a.balanceActive);
+        setCount('Кешбек', cashbackClientsCache.length);
+        root.removeAttribute('aria-busy');
+        renderCashbackClients();
+      } catch (error) {
+        document.querySelector('#cashbackClientsCount').textContent = 'Помилка';
+        if (first) showLoadError(root, `Не вдалося завантажити клієнтів кешбеку: ${error.message}`, loadCashbackClients);
+      }
+    }
+    document.querySelector('#cashbackClientsRefresh').addEventListener('click', e => withBusyButton(e.currentTarget, 'Оновлення…', loadCashbackClients));
+
+    // Картка клієнта: баланс + повна історія його операцій + ручні нарахування/списання.
+    let cashbackClientCurrent = null;
+    async function openCashbackClientDrawer(clientKey) {
+      cashbackClientCurrent = clientKey;
+      const modal = document.querySelector('#cashbackClientModal');
+      document.querySelector('#cashbackClientTitle').textContent = 'Завантаження…';
+      document.querySelector('#cashbackClientSummary').innerHTML = skeleton('tiles', 3);
+      document.querySelector('#cashbackClientHistory').innerHTML = '<div class="muted">Завантаження…</div>';
+      modal.hidden = false;
+      try {
+        const [clientSnap, ledgerSnap] = await Promise.all([
+          getDoc(doc(db, 'cashbackClients', clientKey)),
+          getDocs(query(collection(db, 'cashbackLedger'), where('clientKey', '==', clientKey)))
+        ]);
+        const client = clientSnap.exists() ? clientSnap.data() : { balanceActive: 0, balancePending: 0, debt: 0 };
+        const entries = ledgerSnap.docs.map(d => d.data()).sort((a, b) => cashbackEntryTime(b) - cashbackEntryTime(a));
+        document.querySelector('#cashbackClientTitle').textContent = client.name || client.phone || clientKey;
+        document.querySelector('#cashbackClientSummary').innerHTML = `
+          <div class="summary-card"><div class="muted">Активні бонуси</div><b>${money(client.balanceActive)}</b></div>
+          <div class="summary-card"><div class="muted">В очікуванні</div><b>${money(client.balancePending)}</b></div>
+          <div class="summary-card"><div class="muted">Борг</div><b>${money(client.debt)}</b></div>`;
+        document.querySelector('#cashbackClientHistory').innerHTML = entries.length ? entries.map(cashbackHistoryRow).join('') : '<div class="empty">Операцій ще немає</div>';
+      } catch (error) {
+        document.querySelector('#cashbackClientHistory').innerHTML = `<div class="error">${esc(error.message)}</div>`;
+      }
+    }
+    document.querySelector('#cashbackClientsList').addEventListener('click', e => { const b = e.target.closest('[data-cashback-client]'); if (b) openCashbackClientDrawer(b.dataset.cashbackClient) });
+    document.querySelector('#closeCashbackClient').addEventListener('click', () => document.querySelector('#cashbackClientModal').hidden = true);
+    document.querySelector('#cashbackClientModal').addEventListener('click', e => { if (e.target === document.querySelector('#cashbackClientModal')) document.querySelector('#cashbackClientModal').hidden = true });
+    document.querySelector('#cashbackClientAccrue').addEventListener('click', () => {
+      const row = cashbackClientsCache.find(c => c.clientKey === cashbackClientCurrent);
+      openCashbackAmount('manual_accrual', { clientKey: cashbackClientCurrent, phone: row?.phone, name: row?.name, hint: 'Нараховує бонуси одразу активними (без очікування 7 днів).', onDone: () => { openCashbackClientDrawer(cashbackClientCurrent); renderCashbackTiles() } });
+    });
+    document.querySelector('#cashbackClientRedeem').addEventListener('click', async () => {
+      const row = cashbackClientsCache.find(c => c.clientKey === cashbackClientCurrent);
+      const clientSnap = await getDoc(doc(db, 'cashbackClients', cashbackClientCurrent));
+      const balance = clientSnap.exists() ? Number(clientSnap.data().balanceActive) || 0 : 0;
+      openCashbackAmount('manual_redeem', { clientKey: cashbackClientCurrent, phone: row?.phone, name: row?.name, max: balance, hint: `Доступно: ${balance} бонусів`, onDone: () => { openCashbackClientDrawer(cashbackClientCurrent); renderCashbackTiles() } });
+    });
+
+    // ===== Модалка суми (ручне нарахування/списання, списання із замовлення) =====
+    let cashbackAmountContext = null;
+    function openCashbackAmount(mode, ctx) {
+      cashbackAmountContext = { mode, ...ctx };
+      const titleMap = { order_redeem: 'Списати бонуси із замовлення', manual_accrual: 'Нарахувати бонуси вручну', manual_redeem: 'Списати бонуси вручну' };
+      document.querySelector('#cashbackAmountTitle').textContent = titleMap[mode];
+      document.querySelector('#cashbackAmountHint').textContent = ctx.hint || '';
+      document.querySelector('#cashbackAmountValue').value = '';
+      document.querySelector('#cashbackAmountValue').max = ctx.max != null ? ctx.max : '';
+      document.querySelector('#cashbackAmountComment').value = '';
+      document.querySelector('#cashbackAmountMessage').className = 'message'; document.querySelector('#cashbackAmountMessage').textContent = '';
+      document.querySelector('#cashbackAmountModal').hidden = false;
+      document.querySelector('#cashbackAmountValue').focus();
+    }
+    const closeCashbackAmount = () => { document.querySelector('#cashbackAmountModal').hidden = true; cashbackAmountContext = null };
+    document.querySelector('#closeCashbackAmount').addEventListener('click', closeCashbackAmount);
+    document.querySelector('#cancelCashbackAmount').addEventListener('click', closeCashbackAmount);
+    document.querySelector('#cashbackAmountModal').addEventListener('click', e => { if (e.target === document.querySelector('#cashbackAmountModal')) closeCashbackAmount() });
+    document.querySelector('#submitCashbackAmount').addEventListener('click', async () => {
+      const ctx = cashbackAmountContext; if (!ctx) return;
+      const amount = Math.floor(Number(document.querySelector('#cashbackAmountValue').value));
+      const comment = document.querySelector('#cashbackAmountComment').value.trim();
+      const message = document.querySelector('#cashbackAmountMessage');
+      message.className = 'message'; message.textContent = '';
+      if (!amount || amount <= 0) { message.className = 'message err'; message.textContent = 'Вкажіть коректну суму'; return }
+      if (ctx.max != null && amount > ctx.max) { message.className = 'message err'; message.textContent = `Максимум: ${ctx.max}`; return }
+      if (!comment) { message.className = 'message err'; message.textContent = 'Коментар обов’язковий'; return }
+      if (!confirm(`Підтвердіть: ${ctx.mode === 'manual_accrual' ? 'нарахувати' : 'списати'} ${amount} бонусів клієнту ${ctx.name || ctx.phone}?`)) return;
+      const button = document.querySelector('#submitCashbackAmount'); button.disabled = true;
+      try {
+        const who = auth.currentUser?.email || 'admin';
+        if (ctx.mode === 'manual_accrual') {
+          await manualAccrueCashback({ clientKey: ctx.clientKey, phone: ctx.phone, name: ctx.name, amount, comment, actor: who });
+        } else if (ctx.mode === 'manual_redeem') {
+          await redeemCashbackBonuses({ clientKey: ctx.clientKey, phone: ctx.phone, name: ctx.name, amount, comment, orderId: '', orderNumber: '', type: 'manual_redeem', actor: who });
+        } else if (ctx.mode === 'order_redeem') {
+          await redeemCashbackBonuses({ clientKey: ctx.clientKey, phone: ctx.phone, name: ctx.name, amount, comment, orderId: ctx.orderId, orderNumber: ctx.orderNumber, type: 'redeem', actor: who });
+          await updateDoc(doc(db, 'orders', ctx.orderId), { cashbackRedeemed: increment(amount) });
+          const order = ordersCache.find(o => o.docId === ctx.orderId);
+          if (order) order.cashbackRedeemed = (Number(order.cashbackRedeemed) || 0) + amount;
+        }
+        closeCashbackAmount();
+        if (ctx.mode === 'order_redeem') {
+          const details = ordersRoot.querySelector(`[data-order-details="${ctx.orderId}"]`);
+          if (details) loadOrderCashback(ctx.orderId, details);
+        } else if (ctx.onDone) { ctx.onDone() }
+      } catch (error) {
+        message.className = 'message err'; message.textContent = error.message || 'Не вдалося виконати операцію';
+      } finally { button.disabled = false }
+    });
+
+    // ===== Кешбек у деталях замовлення =====
+    function cashbackBlock(o) {
+      return `<div class="order-block" data-order-cashback="${esc(o.docId)}" aria-busy="true"><h4>Кешбек</h4>${skeleton('reservations', 2)}</div>`;
+    }
+    async function loadOrderCashback(orderId, container) {
+      const box = container.querySelector('[data-order-cashback]');
+      if (!box) return;
+      const order = ordersCache.find(o => o.docId === orderId);
+      if (!order) return;
+      try {
+        const clientKey = cashbackClientKey(order.phone);
+        const settings = await loadCashbackSettingsDoc();
+        const clientSnap = clientKey ? await getDoc(doc(db, 'cashbackClients', clientKey)) : null;
+        const client = clientSnap && clientSnap.exists() ? clientSnap.data() : { balanceActive: 0 };
+        const balance = Number(client.balanceActive) || 0;
+        const redeemed = Number(order.cashbackRedeemed) || 0;
+        const info = (k, v) => `<div class="row"><span>${k}</span><span>${v}</span></div>`;
+        let projectedRow;
+        if (order.cashbackAccrued) {
+          projectedRow = info('Нараховано бонусів', money(order.cashbackAccrualAmount || 0));
+        } else {
+          const since = Date.now() - 365 * 86400000;
+          const purchaseSum12m = ordersCache.reduce((sum, item) => {
+            if (cashbackClientKey(item.phone) !== clientKey) return sum;
+            const t = orderTime(item); if (!t || t < since || statusClass(item.status) === 'red') return sum;
+            return sum + (Number(item.total) || 0);
+          }, 0);
+          const tier = cashbackTierFor(settings.tiers, purchaseSum12m);
+          const promoRate = cashbackActivePromoRate(settings, new Date());
+          const rate = promoRate != null ? promoRate : Number(tier.rate) || 0;
+          const projected = cashbackAccrualAmount(Math.max(0, (Number(order.total) || 0) - redeemed), rate, settings.maxAccrualPerOrder);
+          projectedRow = info('Буде нараховано (орієнтовно)', `${money(projected)} <span class="muted">· ${esc(tier.name)}, ${(rate * 100).toFixed(1)}%</span>`);
+        }
+        const blocked = !!order.promo || Number(order.discount) > 0;
+        const canRedeem = !!clientKey && balance > 0 && !blocked && Number(order.total) >= settings.redeemMinOrderTotal && !redeemed;
+        const maxRedeemable = Math.max(0, Math.min(balance, Math.floor((Number(order.total) || 0) * (Number(settings.redeemMaxPercent) || 0) / 100)));
+        box.removeAttribute('aria-busy');
+        box.innerHTML = `<h4>Кешбек</h4>
+          ${info('Доступний баланс клієнта', `${money(balance)} бонусів`)}
+          ${projectedRow}
+          ${redeemed ? info('Списано бонусів', money(redeemed)) : ''}
+          ${blocked ? '<div class="muted">Бонуси не поєднуються з промокодом/знижкою замовлення</div>' : ''}
+          <div class="keycrm-order-actions">
+            <button type="button" class="btn btn-secondary" data-redeem-cashback="${esc(orderId)}" ${canRedeem && maxRedeemable > 0 ? '' : 'disabled'} title="${canRedeem ? `Доступно до списання: ${maxRedeemable}` : 'Списання недоступне для цього замовлення'}">Списати бонуси</button>
+            <span class="message" data-cashback-message="${esc(orderId)}" aria-live="polite"></span>
+          </div>`;
+      } catch (error) {
+        box.removeAttribute('aria-busy');
+        box.innerHTML = `<h4>Кешбек</h4><div class="muted">Не вдалося завантажити: ${esc(error.message)}</div>`;
+      }
+    }
+    ordersRoot.addEventListener('click', async e => {
+      const redeemButton = e.target.closest('[data-redeem-cashback]');
+      if (!redeemButton) return;
+      const order = ordersCache.find(o => o.docId === redeemButton.dataset.redeemCashback);
+      if (!order) return;
+      const clientKey = cashbackClientKey(order.phone);
+      const settings = await loadCashbackSettingsDoc();
+      const clientSnap = await getDoc(doc(db, 'cashbackClients', clientKey));
+      const balance = clientSnap.exists() ? Number(clientSnap.data().balanceActive) || 0 : 0;
+      const maxRedeemable = Math.max(0, Math.min(balance, Math.floor((Number(order.total) || 0) * (Number(settings.redeemMaxPercent) || 0) / 100)));
+      openCashbackAmount('order_redeem', { clientKey, phone: order.phone, name: order.name, orderId: order.docId, orderNumber: order.orderNumber || order.id || order.docId, max: maxRedeemable, hint: `Доступний баланс: ${balance}. Максимум для цього замовлення: ${maxRedeemable}.` });
+    });
+
+    // ===== Вкладка «Історія» =====
+    let cashbackHistoryCache = [];
+    async function loadCashbackHistory() {
+      const root = document.querySelector('#cashbackHistoryList'), counter = document.querySelector('#cashbackHistoryCount');
+      const first = firstLoad('cashbackHistory');
+      if (first) { root.setAttribute('aria-busy', 'true'); root.innerHTML = sheet('1fr 1fr 1.2fr .7fr .9fr 1.2fr', ['Дата', 'Клієнт', 'Тип', 'Сума', '№ замовлення', 'Коментар · Хто'], skeleton('rows', 6, { cols: 6 })); }
+      try {
+        const snapshot = await getDocs(collection(db, 'cashbackLedger'));
+        cashbackHistoryCache = snapshot.docs.map(d => d.data()).sort((a, b) => cashbackEntryTime(b) - cashbackEntryTime(a));
+        counter.textContent = `Записів: ${cashbackHistoryCache.length}`;
+        root.removeAttribute('aria-busy');
+        renderCashbackHistory();
+      } catch (error) {
+        counter.textContent = 'Помилка';
+        if (first) showLoadError(root, `Не вдалося завантажити історію кешбеку: ${error.message}`, loadCashbackHistory);
+      }
+    }
+    function renderCashbackHistory() {
+      const type = document.querySelector('#cashbackHistoryType').value;
+      const from = document.querySelector('#cashbackHistoryFrom').value;
+      const to = document.querySelector('#cashbackHistoryTo').value;
+      const q = document.querySelector('#cashbackHistorySearch').value.trim().toLowerCase();
+      const fromMs = from ? new Date(from + 'T00:00:00').getTime() : null;
+      const toMs = to ? new Date(to + 'T23:59:59').getTime() : null;
+      const list = cashbackHistoryCache.filter(entry => {
+        if (type && entry.type !== type) return false;
+        const t = cashbackEntryTime(entry);
+        if (fromMs && t < fromMs) return false;
+        if (toMs && t > toMs) return false;
+        if (q && !`${entry.name} ${entry.phone} ${entry.orderNumber}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const root = document.querySelector('#cashbackHistoryList');
+      if (!list.length) { root.innerHTML = '<div class="empty">Записів не знайдено</div>'; return }
+      const { slice, page, totalPages } = paginate(list, 'cashbackHistory');
+      root.innerHTML = sheet('1fr 1fr 1.2fr .7fr .9fr 1.2fr', ['Дата', 'Клієнт', 'Тип', 'Сума', '№ замовлення', 'Коментар · Хто'], slice.map(entry => `<div class="tr">
+          ${cell(esc(date(entry.at)))}
+          ${cell(`<b>${esc(entry.name || '—')}</b>`, esc(entry.phone || '—'))}
+          ${cell(`${esc(CASHBACK_TYPE_LABEL[entry.type] || entry.type)}${entry.test ? ' <span class="badge warn">ТЕСТ</span>' : ''}`)}
+          ${cell(`${CASHBACK_TYPE_SIGN[entry.type] || ''}${money(entry.amount)}`)}
+          ${cell(esc(entry.orderNumber || '—'))}
+          ${cell(esc(entry.comment || '—'), esc(entry.by || '—'))}
+          <span></span></div>`).join('')) + pagerBar('cashbackHistory', page, totalPages);
+    }
+    PAGE_RERENDER.cashbackHistory = renderCashbackHistory;
+    function rerenderCashbackHistoryFromFilters() { pagerPos.cashbackHistory = 1; renderCashbackHistory() }
+    document.querySelector('#cashbackHistoryType').addEventListener('change', rerenderCashbackHistoryFromFilters);
+    document.querySelector('#cashbackHistoryFrom').addEventListener('change', rerenderCashbackHistoryFromFilters);
+    document.querySelector('#cashbackHistoryTo').addEventListener('change', rerenderCashbackHistoryFromFilters);
+    document.querySelector('#cashbackHistorySearch').addEventListener('input', rerenderCashbackHistoryFromFilters);
+    document.querySelector('#cashbackHistoryRefresh').addEventListener('click', e => withBusyButton(e.currentTarget, 'Оновлення…', loadCashbackHistory));
+
+    // ===== Вкладка «Налаштування» =====
+    function renderCashbackTierFields(tiers) {
+      document.querySelector('#cashbackTiersFields').innerHTML = `<div class="field full" style="margin-bottom:12px;overflow-x:auto"><div style="display:grid;grid-template-columns:1.1fr .8fr .8fr .8fr;gap:8px 16px;align-items:end;min-width:420px">
+        <span class="muted" style="font-size:12px">Рівень</span><span class="muted" style="font-size:12px">Від, грн</span><span class="muted" style="font-size:12px">До, грн</span><span class="muted" style="font-size:12px">Ставка, %</span>
+        ${tiers.map((t, i) => `
+        <b style="align-self:center">${esc(t.name)}</b>
+        <input type="number" min="0" step="1" data-tier-min="${i}" value="${esc(t.min)}">
+        <input type="number" min="0" step="1" data-tier-max="${i}" value="${t.max == null ? '' : esc(t.max)}" placeholder="без межі">
+        <input type="number" min="0" max="100" step="0.1" data-tier-rate="${i}" value="${esc(Math.round(t.rate * 1000) / 10)}">`).join('')}
+      </div></div>`;
+    }
+    async function loadCashbackSettingsUi() {
+      const settings = await loadCashbackSettingsDoc();
+      renderCashbackTierFields(settings.tiers);
+      document.querySelector('#cbPromoEnabled').checked = !!(settings.promoStartAt && settings.promoEndAt);
+      document.querySelector('#cbPromoRate').value = Math.round((Number(settings.promoRate) || 0) * 1000) / 10;
+      document.querySelector('#cbPromoStart').value = settings.promoStartAt || '';
+      document.querySelector('#cbPromoEnd').value = settings.promoEndAt || '';
+      document.querySelector('#cbMaxPerOrder').value = settings.maxAccrualPerOrder;
+      document.querySelector('#cbRedeemMaxPercent').value = settings.redeemMaxPercent;
+      document.querySelector('#cbRedeemMinOrder').value = settings.redeemMinOrderTotal;
+      document.querySelector('#cbActivationDays').value = settings.activationDays;
+      document.querySelector('#cbExpiryDays').value = settings.expiryDays;
+      document.querySelector('#cbRefundMinDays').value = settings.refundMinDays;
+      document.querySelector('#cbVisibleOnSite').checked = settings.visibleOnSite !== false;
+    }
+    document.querySelector('#cashbackSaveSettings').addEventListener('click', async e => {
+      const button = e.currentTarget; button.disabled = true;
+      const message = document.querySelector('#cashbackSettingsMessage'); message.className = 'message'; message.textContent = '';
+      try {
+        const tierNames = ['Старт', 'Постійний', 'Фанат гострого'], tierIds = ['start', 'regular', 'fan'];
+        const tiers = [0, 1, 2].map(i => {
+          const maxInput = document.querySelector(`[data-tier-max="${i}"]`).value;
+          return {
+            id: tierIds[i], name: tierNames[i],
+            min: Number(document.querySelector(`[data-tier-min="${i}"]`).value) || 0,
+            max: maxInput === '' ? null : Number(maxInput),
+            rate: (Number(document.querySelector(`[data-tier-rate="${i}"]`).value) || 0) / 100
+          };
+        });
+        const promoEnabled = document.querySelector('#cbPromoEnabled').checked;
+        const promoStartAt = promoEnabled ? document.querySelector('#cbPromoStart').value : '';
+        const promoEndAt = promoEnabled ? document.querySelector('#cbPromoEnd').value : '';
+        if (promoEnabled) {
+          if (!promoStartAt || !promoEndAt) throw new Error('Вкажіть обидві дати акції');
+          const days = (new Date(promoEndAt) - new Date(promoStartAt)) / 86400000;
+          if (days < 0 || days > 7) throw new Error('Акційний період — не більше 7 днів');
+        }
+        await setDoc(doc(db, 'cashbackSettings', 'global'), {
+          tiers, promoRate: (Number(document.querySelector('#cbPromoRate').value) || 0) / 100, promoStartAt, promoEndAt,
+          maxAccrualPerOrder: Math.max(0, Number(document.querySelector('#cbMaxPerOrder').value) || 0),
+          redeemMaxPercent: Math.max(0, Math.min(100, Number(document.querySelector('#cbRedeemMaxPercent').value) || 0)),
+          redeemMinOrderTotal: Math.max(0, Number(document.querySelector('#cbRedeemMinOrder').value) || 0),
+          activationDays: Math.max(0, Number(document.querySelector('#cbActivationDays').value) || 0),
+          expiryDays: Math.max(0, Number(document.querySelector('#cbExpiryDays').value) || 0),
+          refundMinDays: Math.max(0, Number(document.querySelector('#cbRefundMinDays').value) || 0),
+          visibleOnSite: document.querySelector('#cbVisibleOnSite').checked,
+          updatedAt: serverTimestamp(), updatedBy: auth.currentUser?.email || 'admin'
+        }, { merge: true });
+        message.className = 'message ok'; message.textContent = 'Налаштування збережено ✓';
+      } catch (error) { message.className = 'message err'; message.textContent = error.message }
+      finally { button.disabled = false }
+    });
+    document.querySelector('#cashbackUpdateStatuses').addEventListener('click', async e => {
+      const button = e.currentTarget; button.disabled = true; const originalText = button.textContent; button.textContent = 'Оновлення…';
+      const message = document.querySelector('#cashbackSettingsMessage'); message.className = 'message'; message.textContent = '';
+      try {
+        const settings = await loadCashbackSettingsDoc();
+        const now = new Date(), nowIso = now.toISOString(), who = auth.currentUser?.email || 'admin';
+        const [pendingSnap, activeSnap] = await Promise.all([
+          getDocs(query(collection(db, 'cashbackLots'), where('status', '==', 'pending'))),
+          getDocs(query(collection(db, 'cashbackLots'), where('status', '==', 'active')))
+        ]);
+        const toActivate = pendingSnap.docs.filter(d => d.data().activatesAt && d.data().activatesAt <= nowIso && Number(d.data().remaining) > 0);
+        const toExpire = activeSnap.docs.filter(d => d.data().expiresAt && d.data().expiresAt <= nowIso && Number(d.data().remaining) > 0);
+        if (!toActivate.length && !toExpire.length) { message.className = 'message ok'; message.textContent = 'Немає лотів для активації чи згорання'; return }
+        const clientDeltas = new Map();
+        const bump = (key, field, delta) => { const entry = clientDeltas.get(key) || { balanceActive: 0, balancePending: 0 }; entry[field] += delta; clientDeltas.set(key, entry) };
+        const lotWrites = [], ledgerWrites = [];
+        const expiresAt = new Date(now.getTime() + (Number(settings.expiryDays) || 90) * 86400000).toISOString();
+        toActivate.forEach(d => {
+          const lot = d.data(), amount = Number(lot.remaining) || 0;
+          bump(lot.clientKey, 'balancePending', -amount); bump(lot.clientKey, 'balanceActive', amount);
+          lotWrites.push({ ref: d.ref, data: { status: 'active', expiresAt } });
+          ledgerWrites.push({ clientKey: lot.clientKey, phone: lot.phone || '', name: lot.name || '', type: 'activate', amount, orderId: lot.orderId || '', orderNumber: lot.orderNumber || '', statusLabel: 'Активний', comment: '', by: who, test: !!lot.test });
+        });
+        toExpire.forEach(d => {
+          const lot = d.data(), amount = Number(lot.remaining) || 0;
+          bump(lot.clientKey, 'balanceActive', -amount);
+          lotWrites.push({ ref: d.ref, data: { status: 'expired', remaining: 0 } });
+          ledgerWrites.push({ clientKey: lot.clientKey, phone: lot.phone || '', name: lot.name || '', type: 'expire', amount, orderId: lot.orderId || '', orderNumber: lot.orderNumber || '', statusLabel: 'Згоріло', comment: '', by: who, test: !!lot.test });
+        });
+        const writes = [
+          ...lotWrites,
+          ...ledgerWrites.map(entry => ({ ref: doc(collection(db, 'cashbackLedger')), data: { ...entry, at: serverTimestamp() } })),
+          ...[...clientDeltas.entries()].map(([clientKey, delta]) => ({ ref: doc(db, 'cashbackClients', clientKey), data: { balanceActive: increment(delta.balanceActive), balancePending: increment(delta.balancePending), updatedAt: serverTimestamp() } }))
+        ];
+        for (let i = 0; i < writes.length; i += 450) { const batch = writeBatch(db); writes.slice(i, i + 450).forEach(w => batch.set(w.ref, w.data, { merge: true })); await batch.commit() }
+        message.className = 'message ok'; message.textContent = `Активовано лотів: ${toActivate.length} · Згоріло: ${toExpire.length}`;
+        renderCashbackTiles();
+      } catch (error) { message.className = 'message err'; message.textContent = error.message }
+      finally { button.disabled = false; button.textContent = originalText }
+    });
+    document.querySelector('#cashbackSeedTest').addEventListener('click', async e => {
+      if (!confirm('Додати кілька тестових клієнтів і операцій (позначені «ТЕСТ»)? Реальні дані не постраждають.')) return;
+      const button = e.currentTarget; button.disabled = true;
+      const message = document.querySelector('#cashbackSettingsMessage'); message.className = 'message'; message.textContent = '';
+      try {
+        const who = auth.currentUser?.email || 'admin', now = new Date();
+        const testClients = [
+          { clientKey: 'test000000001', phone: '+380 99 000 00 01', name: 'ТЕСТ Іван Тестовий', balanceActive: 120, balancePending: 27, debt: 0 },
+          { clientKey: 'test000000002', phone: '+380 99 000 00 02', name: 'ТЕСТ Олена Приклад', balanceActive: 300, balancePending: 0, debt: 15 }
+        ];
+        const batch = writeBatch(db);
+        testClients.forEach(c => batch.set(doc(db, 'cashbackClients', c.clientKey), { ...c, updatedAt: serverTimestamp() }));
+        batch.set(doc(collection(db, 'cashbackLots')), { clientKey: testClients[0].clientKey, phone: testClients[0].phone, name: testClients[0].name, orderId: '', orderNumber: 'ТЕСТ-001', amountOriginal: 120, remaining: 120, status: 'active', rate: 0.05, source: 'order', accruedAt: now.toISOString(), activatesAt: null, expiresAt: new Date(now.getTime() + 90 * 86400000).toISOString(), test: true, by: who });
+        batch.set(doc(collection(db, 'cashbackLots')), { clientKey: testClients[0].clientKey, phone: testClients[0].phone, name: testClients[0].name, orderId: '', orderNumber: 'ТЕСТ-002', amountOriginal: 27, remaining: 27, status: 'pending', rate: 0.05, source: 'order', accruedAt: now.toISOString(), activatesAt: new Date(now.getTime() + 7 * 86400000).toISOString(), expiresAt: null, test: true, by: who });
+        batch.set(doc(collection(db, 'cashbackLedger')), { clientKey: testClients[0].clientKey, phone: testClients[0].phone, name: testClients[0].name, type: 'accrual', amount: 120, orderId: '', orderNumber: 'ТЕСТ-001', statusLabel: 'Активний', comment: 'Тестові дані', by: who, at: serverTimestamp(), test: true });
+        batch.set(doc(collection(db, 'cashbackLedger')), { clientKey: testClients[0].clientKey, phone: testClients[0].phone, name: testClients[0].name, type: 'accrual', amount: 27, orderId: '', orderNumber: 'ТЕСТ-002', statusLabel: 'Очікує', comment: 'Тестові дані', by: who, at: serverTimestamp(), test: true });
+        batch.set(doc(collection(db, 'cashbackLedger')), { clientKey: testClients[1].clientKey, phone: testClients[1].phone, name: testClients[1].name, type: 'manual_accrual', amount: 300, orderId: '', orderNumber: '', statusLabel: 'Активний', comment: 'Тестові дані', by: who, at: serverTimestamp(), test: true });
+        batch.set(doc(collection(db, 'cashbackLedger')), { clientKey: testClients[1].clientKey, phone: testClients[1].phone, name: testClients[1].name, type: 'debt_offset', amount: 15, orderId: '', orderNumber: '', statusLabel: 'Борг', comment: 'Тестові дані', by: who, at: serverTimestamp(), test: true });
+        await batch.commit();
+        message.className = 'message ok'; message.textContent = 'Тестові дані додано (позначені «ТЕСТ»)';
+      } catch (error) { message.className = 'message err'; message.textContent = error.message }
+      finally { button.disabled = false }
+    });
+
+    // ===== Диспетчер завантаження + перемикач підвкладок =====
+    window.loadCashback = function loadCashback() {
+      renderCashbackTiles();
+      const tab = document.querySelector('#cashbackTabs .active')?.dataset.cashbackTab || 'clients';
+      if (tab === 'clients') loadCashbackClients();
+      else if (tab === 'history') loadCashbackHistory();
+      else loadCashbackSettingsUi();
+    };
+    document.querySelector('#cashbackTabs').addEventListener('click', e => {
+      const button = e.target.closest('[data-cashback-tab]'); if (!button) return;
+      document.querySelectorAll('#cashbackTabs button').forEach(b => b.classList.toggle('active', b === button));
+      const tab = button.dataset.cashbackTab;
+      document.querySelector('#cashbackClientsTab').hidden = tab !== 'clients';
+      document.querySelector('#cashbackHistoryTab').hidden = tab !== 'history';
+      document.querySelector('#cashbackSettingsTab').hidden = tab !== 'settings';
+      document.querySelector('#searchRow').hidden = tab !== 'clients';
+      if (tab === 'clients') loadCashbackClients();
+      else if (tab === 'history') loadCashbackHistory();
+      else loadCashbackSettingsUi();
+    });
+
     // ===== Меню, пошук, фільтри, кнопка «+» =====
     const pageSearch = document.querySelector('#pageSearch'), chips = document.querySelector('#chips'), primaryAdd = document.querySelector('#primaryAdd');
     const availabilityChips = [['ok', 'В наявності'], ['low', 'Закінчується'], ['none', 'Немає']];
@@ -1952,8 +3091,9 @@
       'Товари': { search: 'Пошук товарів', chips: availabilityChips, add: ['Новий товар', '#addProduct'] },
       'Склад': { search: 'Пошук за товаром або артикулом', chips: availabilityChips },
       'Категорії': { search: 'Пошук категорій', add: ['Нова категорія', '#addCategory'] },
-      'Промо-коди': { search: 'Пошук промо-кодів' },
+      'Промо-коди': { search: 'Пошук промо-кодів', add: ['Новий промокод', '#addPromoCode'] },
       'Покинуті кошики': { search: 'Пошук за імʼям, телефоном або товаром' },
+      'Кешбек': { search: "Пошук за ім'ям або телефоном", chips: [['start', 'Старт'], ['regular', 'Постійний'], ['fan', 'Фанат гострого']] },
       'Статистика': {}, 'Налаштування': {}
     };
     let current = 'Замовлення', filter = '';
@@ -1965,10 +3105,18 @@
       chips.innerHTML = s.chips ? [['', 'Усі'], ...s.chips].map(([v, l]) => `<button type="button" data-filter="${v}" class="${v ? '' : 'active'}">${l}</button>`).join('') : '';
       primaryAdd.hidden = !s.add; primaryAdd.textContent = s.add ? '+  ' + s.add[0] : '';
       document.querySelector('#stockNote').hidden = title !== 'Склад';
+      // Кешбек має власні підвкладки — пошук/чипи зверху стосуються лише «Клієнти».
+      if (title === 'Кешбек') { const activeTab = document.querySelector('#cashbackTabs .active')?.dataset.cashbackTab || 'clients'; document.querySelector('#searchRow').hidden = activeTab !== 'clients'; }
     };
     function applyFilter() {
       const q = pageSearch.value.trim().toLowerCase();
       document.querySelectorAll('main > section:not([hidden])').forEach(section => {
+        // Пагіновані списки фільтрують і нарізають сторінку самі (renderXxx),
+        // а не через приховування вже відрендерених рядків — бо в DOM тепер
+        // лежить лише поточна сторінка. Звичайні ховай/показуй-рядки нижче
+        // далі працюють для будь-якого іншого списку в тій самій секції.
+        const pagedKeys = [section.dataset.pagedList, ...[...section.querySelectorAll('[data-paged-list]')].map(el => el.dataset.pagedList)].filter(Boolean);
+        pagedKeys.forEach(key => { if (PAGE_RERENDER[key]) { pagerPos[key] = 1; PAGE_RERENDER[key](); } });
         const rows = [...section.querySelectorAll('[data-search-row]')];
         rows.forEach(el => {
           el.hidden = (!!q && !(el.dataset.search || el.textContent).toLowerCase().includes(q)) || (!!filter && el.dataset.group !== filter);
@@ -2015,7 +3163,7 @@
       if (select) {
         const section = document.querySelector('#' + select.dataset.select), on = section.classList.toggle('selecting');
         select.textContent = on ? 'Завершити вибір' : 'Вибрати кілька';
-        if (!on) { selectedProducts.clear(); selectedOrders.clear(); syncCheckboxes(); syncOrderCheckboxes(); updateBulkUi(); updateOrdersBulkUi() }
+        if (!on) { selectedProducts.clear(); selectedOrders.clear(); selectedAbandoned.clear(); syncCheckboxes(); syncOrderCheckboxes(); syncAbandonedCheckboxes(); updateBulkUi(); updateOrdersBulkUi(); updateAbandonedBulkUi() }
       }
     });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.drawer-wrap').forEach(d => d.hidden = true) });

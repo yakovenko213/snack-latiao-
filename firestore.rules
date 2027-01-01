@@ -55,6 +55,38 @@ service cloud.firestore {
       allow read, write: if admin();
     }
 
+    // Кешбек: баланси клієнтів, партії нарахувань (лоти) і незмінна історія
+    // операцій. Усе пишеться напряму з адмін-панелі (як stockReservations/
+    // stockMovements) + з функції syncNovaPoshtaTracking при автозавершенні.
+    match /cashbackClients/{clientKey} {
+      allow read, write: if admin();
+    }
+
+    match /cashbackLots/{lotId} {
+      allow read, write: if admin();
+    }
+
+    match /cashbackLedger/{entryId} {
+      allow read, write: if admin();
+    }
+
+    match /cashbackSettings/{document=**} {
+      allow read, write: if admin();
+    }
+
+    // Промокоди (знижка %, фіксована сума або безкоштовна доставка) та
+    // лічильники використань на одного клієнта — створюються й редагуються
+    // напряму з адмін-панелі; перевірку й інкремент при оформленні замовлення
+    // робить Admin SDK у Functions (createOrder), який не залежить від цих
+    // правил.
+    match /promoCodes/{code} {
+      allow read, write: if admin();
+    }
+
+    match /promoUsage/{usageId} {
+      allow read, write: if admin();
+    }
+
     match /syncLogs/{document=**} {
       allow read, write: if admin();
     }

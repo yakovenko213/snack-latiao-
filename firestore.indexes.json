@@ -39,6 +39,15 @@
         { "fieldPath": "productId", "order": "ASCENDING" },
         { "fieldPath": "status", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "cashbackLots",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "clientKey", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "accruedAt", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": [

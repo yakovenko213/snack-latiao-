@@ -1,331 +1,89 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="uk">
 <head>
-<script>
-window.latiaoToSheet = function (event, data) {
-  try {
-    var id = sessionStorage.getItem('latiao_visit');
-    if (!id) {
-      id = Date.now().toString(36) +
-           Math.random().toString(36).slice(2, 8);
-      sessionStorage.setItem('latiao_visit', id);
-    }
-    var body = Object.assign({}, data, {visit: id, event: event});
-    navigator.sendBeacon(
-      'https://script.google.com/macros/s/AKfycby-_mKAvmA5W4Ui88a17Mx4R9YLr8W4WTKnw6qgGPLArveFnPgjNrbdtGic5FggNTcF/exec',
-      JSON.stringify(body));
-  } catch (e) {}
-};
-</script>
-<script>
-(function () {
-  if (window.__latiaoImages) return;
-  window.__latiaoImages = true;
-  var queue = [];
-  var sent = {};
-  function flush() {
-    var f = window.GrafanaFaroWebSdk && window.GrafanaFaroWebSdk.faro;
-    if (!f || !f.api) return;
-    while (queue.length) { var e = queue.shift(); f.api.pushEvent(e[0], e[1]); }
-  }
-  setInterval(flush, 1000);
-  function send(name, url, extra) {
-    var src = String(url).split('?')[0].slice(-120);
-    if (sent[name + src]) return;
-    sent[name + src] = true;
-    var data = { src: src, screen: location.pathname };
-    for (var k in extra) data[k] = String(extra[k]);
-    queue.push([name, data]);
-  }
-  window.addEventListener('error', function (ev) {
-    var el = ev.target;
-    if (el && el.tagName === 'IMG' && el.getAttribute('src'))
-      send('img_error', el.currentSrc || el.src, {});
-  }, true);
-  if ('PerformanceObserver' in window) {
-    try {
-      new PerformanceObserver(function (list) {
-        list.getEntries().forEach(function (r) {
-          if (r.initiatorType === 'img' && r.duration > 2000) {
-            send('img_slow', r.name, {
-              ms: Math.round(r.duration),
-              kb: Math.round(r.encodedBodySize / 1024)
-            });
-          }
-        });
-      }).observe({ type: 'resource', buffered: true });
-    } catch (e) {}
-  }
-})();
-</script>
-<script>
-(function () {
-  if (window.__latiaoStats) return;
-  window.__latiaoStats = true;
-  var p = location.pathname.toLowerCase();
-  var screen = p.indexOf('catalog') > -1 ? 'Каталог'
-    : p.indexOf('product') > -1 ? 'Товар'
-    : p.indexOf('checkout') > -1 ? 'Оформлення'
-    : p.indexOf('cart') > -1 ? 'Кошик'
-    : p.indexOf('payment') > -1 ? 'Результат оплати'
-    : (p === '/' || p.indexOf('index') > -1) ? 'Головна' : p;
-  var queue = [];
-  function flush() {
-    var f = window.GrafanaFaroWebSdk && window.GrafanaFaroWebSdk.faro;
-    if (!f || !f.api) return;
-    while (queue.length) { var e = queue.shift(); f.api.pushEvent(e[0], e[1]); }
-  }
-  function send(name, data) {
-    data.screen = screen;
-    queue.push([name, data]);
-    flush();
-    if (name !== 'heartbeat') window.latiaoToSheet(name, data);
-  }
-  var timer = setInterval(function () {
-    flush();
-    if (!queue.length) clearInterval(timer);
-  }, 500);
-
-  var source = 'прямий захід';
-  try {
-    var utm = new URLSearchParams(location.search).get('utm_source');
-    var ref = document.referrer ? new URL(document.referrer).hostname : '';
-    source = utm || (ref === location.hostname ? 'переходи по сайту' : ref) || source;
-  } catch (e) {}
-  send('page_view', {
-    source: source,
-    device: window.matchMedia('(max-width: 768px)').matches ? 'мобільний' : "комп'ютер"
-  });
-
-  setInterval(function () {
-    if (document.visibilityState === 'visible') send('heartbeat', {});
-  }, 30000);
-
-  document.addEventListener('click', function (ev) {
-    var el = ev.target.closest && ev.target.closest(
-      'button, a, [data-add], [role="button"], input[type="submit"], input[type="button"]');
-    if (!el) return;
-    var label = el.getAttribute('data-track') || el.getAttribute('aria-label') ||
-      el.innerText || (el.tagName === 'INPUT' && el.value) || el.id ||
-      el.getAttribute('class') || el.tagName;
-    label = String(label).replace(/\s+/g, ' ').replace(/\d{5,}/g, '#').trim().slice(0, 50);
-    send('ui_click', { button: label });
-  }, true);
-
-  var start = document.visibilityState === 'visible' ? Date.now() : 0;
-  function stop() {
-    if (!start) return;
-    var sec = Math.round((Date.now() - start) / 1000);
-    start = 0;
-    if (sec > 0) send('page_time', { seconds: String(Math.min(sec, 1800)) });
-  }
-  document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'hidden') stop();
-    else if (!start) start = Date.now();
-  });
-  window.addEventListener('pagehide', stop);
-})();
-</script>
-<script>
-(function () {
-  var queue = [];
-  function emit(event, data) {
-    var faro = window.GrafanaFaroWebSdk && window.GrafanaFaroWebSdk.faro;
-    if (faro && faro.api) faro.api.pushEvent(event, data);
-    else queue.push([event, data]);
-  }
-  window.trackAddToCart = function (name, price) {
-    var data = { product: String(name), price: String(price) };
-    window.latiaoToSheet('add_to_cart', {product: name, price: price});
-    emit('add_to_cart', data);
-  };
-  window.__latiaoProductView = function (name) {
-    emit('product_view', { product: String(name) });
-  };
-  var s = document.createElement('script');
-  s.src = 'https://unpkg.com/@grafana/faro-web-sdk@1/dist/bundle/faro-web-sdk.iife.js';
-  s.onload = function () {
-    window.GrafanaFaroWebSdk.initializeFaro({
-      url: 'https://faro-collector-prod-eu-north-0.grafana.net/collect/f7d1cc39c319f126e4ef5008371edbf2',
-      app: { name: 'latiao-snack', version: '1.0.0', environment: 'production' }
-    });
-    queue.forEach(function (e) {
-      window.GrafanaFaroWebSdk.faro.api.pushEvent(e[0], e[1]);
-    });
-    queue = [];
-  };
-  document.head.appendChild(s);
-})();
-</script>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#FAF9F6">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Товар — Latiao Snack</title>
-<meta name="robots" content="noindex,nofollow">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="design.css">
-<!-- BEGIN PLERDY CODE -->
-<script data-plerdy_code='1'>
-(function(w,d){
-  if(w.__plerdyCode)return;
-  w.__plerdyCode=1;
-  w._protocol=w.location.protocol=="https:"?"https://":"http://";
-  w._site_hash_code="b6d36bd232229ac90ad2cf21c2632546";
-  w._suid=83557;
-  var s=d.createElement("script");
-  s.async=true;
-  s.referrerPolicy="strict-origin-when-cross-origin";
-  s.src="https://a.plerdy.com/public/js/click/main.js?v="+Math.random();
-  d.head.appendChild(s);
-})(window,document);
-</script>
-<!-- END PLERDY CODE -->
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
 </head>
-<body class="min-h-screen bg-[#FAF9F6] text-[#1A1A1A] antialiased">
-<header class="sticky top-0 z-20 border-b border-[#E5E5E0] bg-[#FAF9F6]">
-  <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-    <a href="index.html" class="text-lg font-bold uppercase tracking-[0.18em] sm:text-xl">Latiao Snack</a>
-    <nav class="flex items-center gap-6">
-      <a href="index.html#catalog" class="hidden text-sm md:block">Каталог</a><a href="index.html#about" class="hidden text-sm md:block">Про нас</a><a href="index.html#reviews" class="hidden text-sm md:block">Відгуки</a><a href="index.html#faq" class="hidden text-sm md:block">Питання</a>
-      <a href="cart-simple.html" aria-label="Кошик" class="relative rounded-full p-2.5"><svg class="" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span data-count hidden class="absolute -right-0.5 top-0 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#2D4A3E] px-1 text-[11px] font-semibold text-white">0</span></a>
-    </nav>
-  </div>
+<body class="is-pr">
+<div style="background:#fff;color:#111;font-family:Onest,sans-serif">
+<div style="background:#C4321C;color:#fff;text-align:center;padding:12px 16px;font-weight:500">Безкоштовна доставка від 1 100 грн</div>
+<header class="top" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;padding:22px 5%">
+<div style="font-weight:800;font-size:26px;letter-spacing:-.5px">latiao snack</div>
+<button type="button" class="burger" aria-label="Меню" aria-expanded="false" aria-controls="menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button><nav id="menu" style="display:flex;gap:30px;flex-wrap:wrap;font-weight:500"><a href="index.html#cat" style="text-decoration:none;padding:12px 0">Усі снеки</a><a href="index.html#set" style="text-decoration:none;padding:12px 0">Набір новачка</a><a href="index.html#about" style="text-decoration:none;padding:12px 0">Про нас</a><a href="index.html#reviews" style="text-decoration:none;padding:12px 0">Відгуки</a><a href="index.html#faq" style="text-decoration:none;padding:12px 0">Питання</a></nav><button type="button" class="cartbtn" aria-label="Відкрити кошик"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2L5 8z"></path><path d="M9 10V7a3 3 0 0 1 6 0v3"></path></svg><span id="count" hidden>0</span></button>
 </header>
-<main class="mx-auto max-w-6xl px-4 py-6 sm:py-8">
-<a href="index.html#catalog" class="mb-6 inline-flex items-center gap-2 text-sm text-[#666]"><svg class="" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg> Назад до каталогу</a>
-<p id="state" class="rounded-2xl bg-[#F4F3EF] p-10 text-center text-[#666]">Завантаження…</p>
-<div id="view" hidden>
-  <div class="grid gap-8 md:grid-cols-2 md:gap-14">
-    <div class="min-w-0 self-start">
-      <div class="gal__main rounded-2xl bg-[#F4F3EF] p-6 sm:p-10"><div class="ph mx-auto aspect-square max-w-sm"><img id="photo" src="image/image-svgrepo-com.svg" alt="" class="h-full w-full rounded-2xl object-contain"></div></div>
-      <div id="thumbs" class="mt-3 flex gap-2 overflow-x-auto"></div>
-    </div>
-    <div>
-      <p id="heat" class="text-sm text-[#666]"></p>
-      <h1 id="name" class="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"></h1>
-      <p id="pw" class="mt-2 text-[#666]"></p>
-      <p id="partic" hidden class="mt-1 text-xs text-[#666]">Артикул: <span id="partic-v"></span></p>
-      <p id="pprice" class="mt-4 text-2xl font-semibold"></p>
-      <p id="desc" class="mt-4 whitespace-pre-line text-[#666]"></p>
-      <div id="varbox" hidden class="mt-5"><p class="mb-2 text-sm text-[#666]">Фасування</p><div id="vars" role="radiogroup" class="flex flex-wrap gap-2"></div></div>
-      <p id="stock" hidden class="mt-4 text-sm text-[#94402F]"></p>
-      <div class="mt-6 flex flex-wrap gap-3">
-        <div data-qty class="inline-flex items-center rounded-full border border-[#E5E5E0] bg-white p-0.5"><button type="button" id="minus" aria-label="Менше" class="flex h-11 w-11 items-center justify-center rounded-full transition-opacity active:opacity-60 disabled:opacity-30">−</button><output class="w-7 text-center text-sm">1</output><button type="button" id="plus" aria-label="Більше" class="flex h-11 w-11 items-center justify-center rounded-full transition-opacity active:opacity-60 disabled:opacity-30">+</button></div>
-        <button type="button" data-add id="buy" class="rounded-full bg-[#2D4A3E] text-white font-medium transition-opacity active:opacity-60 hover:opacity-90 flex h-12 min-w-[200px] flex-1 items-center justify-center gap-2 px-6 disabled:opacity-40">Додати в кошик</button>
-      </div>
-      <p class="mt-3 text-sm"><a href="cart-simple.html" class="underline">Перейти в кошик</a></p>
-      <div class="mt-8 border-t border-[#E5E5E0]">
-        <div id="compbox"><details class="group border-b border-[#E5E5E0]" open><summary class="flex cursor-pointer list-none items-center justify-between gap-3 py-4 font-medium">Склад<svg class="shrink-0 group-open:rotate-180" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='m6 9 6 6 6-6'/></svg></summary><div class="pb-5 text-sm leading-relaxed text-[#666]"><p id="comp" class="whitespace-pre-line"></p></div></details></div>
-        <details class="group border-b border-[#E5E5E0]"><summary class="flex cursor-pointer list-none items-center justify-between gap-3 py-4 font-medium">Умови доставки<svg class="shrink-0 group-open:rotate-180" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='m6 9 6 6 6-6'/></svg></summary><div class="pb-5 text-sm leading-relaxed text-[#666]">Нова Пошта або Укрпошта за тарифом перевізника. Безкоштовно від 1100 грн. Передоплата 100 грн з оплатою решти при отриманні доступна для Нової Пошти.</div></details>
-      </div>
-    </div>
-  </div>
-  <h2 class="mb-5 mt-16 text-xl font-semibold">Схожі снеки</h2>
-  <div id="similar" class="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 md:grid-cols-3"></div>
+<div class="pr">
+<a href="index.html#cat" class="co__back">← Усі снеки</a>
+<div class="pr__grid">
+<button type="button" class="pr__photo" aria-label="Відкрити фото на весь екран"><img alt=""></button>
+<div class="pr__info">
+<h1 tabindex="-1"></h1>
+<div class="pr__price"></div>
+<div class="stock pr__stock"></div>
+<div class="heat" role="img"><div class="heat__top"><span>Гострота</span><b></b></div><div class="heat__row"></div><p></p></div>
+<div class="pr__buy">
+<div class="cart__qty"><button type="button" data-q="-1" aria-label="Менше">−</button><span id="prqty">1</span><button type="button" data-q="1" aria-label="Більше">+</button></div>
+<button type="button" class="pr__add"></button>
 </div>
-</main>
-<footer class="mt-16 border-t border-[#E5E5E0] pb-10">
-  <div class="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm text-[#666] sm:grid-cols-3">
-    <div><h4 class="mb-2 font-medium text-[#1A1A1A]">Розділи</h4><p><a href="index.html#catalog">Каталог</a></p><p><a href="index.html#about">Про нас</a></p><p><a href="index.html#reviews">Відгуки</a></p><p><a href="index.html#faq">Питання</a></p></div>
-    <div><h4 class="mb-2 font-medium text-[#1A1A1A]">Доставка та оплата</h4><p>Нова Пошта, Укрпошта</p><p>Онлайн або при отриманні</p><p>Безкоштовна доставка від 1100 грн</p></div>
-    <p class="sm:text-right">© 2026 Latiao Snack</p>
-  </div>
+<div class="cb pr__cb"><span class="cb__ico" aria-hidden="true">₴</span><p></p><button type="button" class="cb__more" data-info="cashback">Умови</button></div>
+<p class="pr__note">Відправляємо Новою поштою або Укрпоштою. Безкоштовна доставка від 1 100 грн.</p>
+<div class="acc">
+<details open><summary><h2>Опис</h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></summary><p class="pr__desc"></p></details>
+<details><summary><h2>Характеристики</h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></summary><dl class="pr__specs"></dl></details>
+</div>
+</div>
+</div>
+<div class="pr__more"><h2>Рекомендуємо</h2><div></div></div>
+</div>
+<footer class="ft">
+<a class="ft__cta" href="index.html#cat">До каталогу</a>
+<nav class="ft__nav" aria-label="Інформація"><button type="button" data-info="order">Де моє замовлення</button><button type="button" data-info="cashback">Кешбек</button><button type="button" data-info="balance">Мій баланс</button><button type="button" data-info="delivery">Доставка та оплата</button><button type="button" data-info="returns">Обмін і повернення</button><button type="button" data-info="garant">Гарантія повернення</button><button type="button" data-info="offer">Публічна оферта</button><button type="button" data-info="privacy">Політика конфіденційності</button><button type="button" data-info="contacts">Контакти</button><a href="index.html#reviews">Відгуки</a><a href="index.html#about">Про нас</a></nav>
+<ul class="ft__pay" aria-label="Способи оплати"><li>Visa</li><li>Mastercard</li><li>Apple Pay</li><li>Google Pay</li><li>При отриманні</li></ul>
+<ul class="ft__pay ft__ship" aria-label="Способи доставки"><li>Нова пошта</li><li>Укрпошта</li></ul>
+<p class="ft__brand">© 2026 Latiao Snack</p>
+<p class="ft__req">ФОП [ПРІЗВИЩЕ ІМʼЯ ПО БАТЬКОВІ] · РНОКПП [НОМЕР]<br> Україна, [МІСТО, АДРЕСА]<br> [EMAIL]</p>
 </footer>
-<script src="shop.js"></script>
-<script src="cart.js" defer></script>
-<script type="module">
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getFirestore, doc, getDoc, collection, getDocs } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-const db = getFirestore(initializeApp({ apiKey: 'AIzaSyCJ71TSX4VcvB_-mSy7V7Cp8H83YvsNdlQ', authDomain: 'latiao-snack.firebaseapp.com', projectId: 'latiao-snack', storageBucket: 'latiao-snack.firebasestorage.app', messagingSenderId: '6960322548', appId: '1:6960322548:web:cd6b9e51e3fd4f14e00ba1' }));
-const $ = id => document.getElementById(id), esc = Shop.esc;
-const id = new URLSearchParams(location.search).get('id');
-const out = document.querySelector('[data-qty] output');
-let product = null;
-let viewSent = false;
-
-function chip() { return document.querySelector('#vars .chip[aria-checked="true"]'); }
-function price() {
-  const c = chip();
-  $('pprice').textContent = (c ? c.dataset.price : Number(product.price || 0)) + ' грн';
-}
-/* кількість обмежена залишками з урахуванням фасування */
-function limit() {
-  const cart = window.LatiaoCart, c = chip(), pack = c ? Number(c.dataset.count) : 1;
-  const stock = cart ? cart.stockFor({ id, sku: $('partic-v').textContent.trim() }) : null;
-  const none = Shop.out(product) || (stock !== null && stock < 1);
-  const max = stock === null ? 99 : Math.max(1, Math.floor(stock / pack));
-  if (Number(out.textContent) > max) out.textContent = max;
-  $('minus').disabled = Number(out.textContent) <= 1;
-  $('plus').disabled = Number(out.textContent) >= max;
-  $('buy').disabled = none;
-  if (none) $('buy').textContent = 'Немає в наявності';
-  $('stock').hidden = !(stock > 0 && stock <= 3);
-  $('stock').textContent = 'Залишилось лише ' + stock + ' шт';
-  document.querySelectorAll('#vars .chip').forEach(b => { b.disabled = stock !== null && stock < Number(b.dataset.count); });
-}
-$('minus').onclick = () => { out.textContent = Math.max(1, Number(out.textContent) - 1); limit(); };
-$('plus').onclick = () => { out.textContent = Number(out.textContent) + 1; limit(); };
-
-function show(p) {
-  product = p;
-  const name = p.name || p.title || 'Товар';
-  if (!viewSent) { viewSent = true; window.__latiaoProductView(name); }
-  document.title = name + ' — Latiao Snack';
-  $('name').textContent = name;
-  $('heat').textContent = 'Гострота ' + Shop.heat(p) + ' з 5 ' + '🌶'.repeat(Shop.heat(p));
-  $('pw').textContent = p.weight ? p.weight + ' г' : '';
-  $('desc').textContent = p.description || '';
-  $('comp').textContent = p.composition || p.characteristics || '';
-  $('compbox').hidden = !$('comp').textContent.trim();
-  const art = Shop.sku(p);
-  $('partic').hidden = !art; $('partic-v').textContent = art;
-  const photos = [...new Set([...(Array.isArray(p.images) ? p.images : []), p.image, p.imageUrl, p.photo].filter(Boolean))];
-  const thumbOf = s => s === p.image && p.imageThumb ? p.imageThumb : s;
-  const setPhoto = s => { $('photo').src = s; $('photo').alt = name; $('photo').dataset.thumb = thumbOf(s); };
-  if (photos.length) setPhoto(photos[0]);
-  $('thumbs').innerHTML = photos.length > 1 ? photos.map((s, i) => `<button type="button" data-i="${i}" aria-label="Фото ${i + 1}" class="h-16 w-16 shrink-0 rounded-2xl bg-[#F4F3EF] p-1"><img src="${esc(thumbOf(s))}" alt="" class="h-full w-full rounded-xl object-contain"></button>`).join('') : '';
-  $('thumbs').onclick = e => { const b = e.target.closest('[data-i]'); if (b) setPhoto(photos[b.dataset.i]); };
-  const vars = (Array.isArray(p.variants) ? p.variants : []).map(v => {
-    if (!v || typeof v !== 'object' || v.enabled === false) return null;
-    const label = String(v.label || v.weight || '').trim(), m = label.match(/(\d+)\s*[×xх*]/i);
-    const count = Math.max(1, Number(v.count ?? v.qty ?? (m ? m[1] : NaN)) || 0), cost = Number(v.price);
-    return count && cost > 0 ? { label: label || count + ' шт', count, cost } : null;
-  }).filter(Boolean);
-  $('varbox').hidden = !vars.length;
-  $('vars').innerHTML = vars.map(v => `<button type="button" role="radio" aria-checked="false" data-price="${v.cost}" data-count="${v.count}" data-w="${esc(v.label)}" class="chip rounded-full border border-[#E5E5E0] bg-white px-4 py-2 text-sm aria-checked:border-[#2D4A3E] aria-checked:bg-[#F4F3EF] disabled:opacity-40">${esc(v.label)} · ${v.cost} грн</button>`).join('');
-  $('vars').onclick = e => {
-    const b = e.target.closest('.chip'); if (!b) return;
-    const was = b.getAttribute('aria-checked') === 'true';
-    document.querySelectorAll('#vars .chip').forEach(x => x.setAttribute('aria-checked', 'false'));
-    if (!was) b.setAttribute('aria-checked', 'true');
-    price(); limit();
-  };
-  price(); limit();
-  $('state').hidden = true; $('view').hidden = false;
-  window.LatiaoCart && window.LatiaoCart.fetchStocks().then(limit);
-}
-
-async function similar(p) {
-  const mine = Shop.cats(p);
-  let items = (await getDocs(collection(db, 'products'))).docs.filter(d => d.id !== id && !Shop.hidden(d.data()));
-  items.sort((a, b) => Shop.out(a.data()) - Shop.out(b.data()) || Shop.cats(b.data()).some(c => mine.includes(c)) - Shop.cats(a.data()).some(c => mine.includes(c)));
-  $('similar').innerHTML = items.slice(0, 3).map(d => Shop.card(d.data(), d.id)).join('');
-}
-
-/* cart.js (defer) уже виконаний на момент запуску модуля */
-try {
-  const s = await getDoc(doc(db, 'products', id || '-'));
-  if (!s.exists()) throw new Error('Товар не знайдено');
-  show(s.data());
-  similar(s.data()).catch(e => console.warn('Similar unavailable', e));
-} catch (e) {
-  console.warn('Firestore product unavailable:', e);
-  $('state').textContent = 'Не вдалося завантажити товар. Поверніться до каталогу або оновіть сторінку.';
-}
-</script>
-<iframe src="/track.html?beacon=1" hidden style="display:none" title=""></iframe>
-<script>addEventListener('load',()=>{const f=document.querySelector('iframe[src*="track.html"]');const send=()=>f&&f.contentWindow&&f.contentWindow.postMessage({t:'page',p:location.pathname+location.search},'*');send();addEventListener('popstate',send);});</script>
+<dialog class="info" aria-labelledby="infoTitle"><div class="info__head"><h2 id="infoTitle"></h2><button type="button" class="info__x" aria-label="Закрити"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div><div class="info__body"></div><div class="info__foot"><button type="button" class="info__ok">Зрозуміло</button></div></dialog>
+<template id="i-order"><h3>Де моє замовлення</h3><p>Напишіть нам на [EMAIL] і вкажіть номер замовлення та номер телефону. Ми надішлемо номер ТТН, щоб ви могли відстежити посилку.</p></template>
+<template id="i-delivery"><h3>Доставка та оплата</h3><p>Відправляємо Новою поштою або Укрпоштою. Мінімальна сума замовлення 100 грн. Доставка безкоштовна від 1 100 грн, в інших випадках оплачується за тарифами перевізника.</p><p>Нова пошта: оплата онлайн або при отриманні. Укрпошта: тільки оплата онлайн.</p></template>
+<template id="i-cashback"><h3>Умови кешбеку</h3><div class="cbm">
+<div class="cbm__hero"><b><span data-cb-rate></span>%</b><span>від вартості товарів повертаємо бонусами</span></div>
+<dl>
+<div><dt>Як рахуємо</dt><dd>Від суми товарів після знижок, без доставки. Округлюємо вниз до цілої гривні.</dd></div>
+<div><dt>Коли нараховуємо</dt><dd>Після того, як ви отримали й оплатили посилку. Бонуси прив’язані до вашого номера телефону.</dd></div>
+<div><dt>Як витратити</dt><dd>Під час оформлення підтвердьте номер телефону й увімкніть «Списати кешбек». 1 бонус = 1 грн.</dd></div>
+<div><dt>Винятки</dt><dd>За скасовані чи не отримані замовлення кешбек не нараховується. Бонуси не обмінюються на гроші.</dd></div>
+</dl>
+</div></template>
+<template id="i-balance"><h3>Мій кешбек</h3><div class="w w--dialog"></div></template>
+<template id="i-garant"><h3>Гарантія «Не сподобалось»</h3><div class="cbm">
+<div class="cbm__hero"><span>Спробували латяо, а смак не ваш? Повернемо гроші за пачку.</span></div>
+<dl>
+<div><dt>На що діє</dt><dd>Перше замовлення, по одній пачці кожного смаку латяо.</dd></div>
+<div><dt>Коли звернутися</dt><dd>Протягом 3 днів після отримання посилки.</dd></div>
+<div><dt>Що надіслати</dt><dd>У Telegram: номер замовлення та фото відкритої пачки, у якій залишилася щонайменше половина.</dd></div>
+<div><dt>Як повертаємо</dt><dd>Вартість пачки, сплачену грошима, на картку протягом 7 днів. Доставка не повертається. Пачку надсилати назад не треба.</dd></div>
+<div><dt>Кешбек</dt><dd>За повернену пачку не нараховується, а списаний на неї повертається на баланс.</dd></div>
+<div><dt>Ваші права</dt><dd>Це наша добровільна гарантія. Вона не обмежує ваші права щодо неякісного товару.</dd></div>
+</dl>
+</div></template>
+<template id="i-returns"><h3>Обмін і повернення</h3><p>Харчові продукти належної якості обміну та поверненню не підлягають. Виняток: наша добровільна гарантія «Не сподобалось» на латяо в першому замовленні.</p><p>Якщо товар пошкоджений, прострочений або не той, що ви замовляли, напишіть на [EMAIL] і додайте фото. Замінимо товар або повернемо кошти.</p><p>Це не обмежує ваші права за Законом України «Про захист прав споживачів».</p></template>
+<template id="i-offer"><h3>Публічна оферта</h3><p>[ТЕКСТ ПУБЛІЧНОЇ ОФЕРТИ]</p></template>
+<template id="i-privacy"><h3>Політика конфіденційності</h3><p>Для оформлення й доставки замовлення ми отримуємо ПІБ, номер телефону, нік у Telegram (якщо вказано), адресу доставки та коментар. Дані передаємо лише тим, хто потрібен для виконання замовлення: перевізнику та платіжному сервісу.</p><p>Щоб переглянути, виправити чи видалити свої дані, напишіть на [EMAIL].</p></template>
+<template id="i-contacts"><h3>Контакти</h3><p>Email: [EMAIL]<br>Адреса: Україна, [МІСТО, АДРЕСА]<br>ФОП [ПРІЗВИЩЕ ІМʼЯ ПО БАТЬКОВІ]</p></template>
+</div>
+<button type="button" class="bar" hidden><span>У кошику: <b id="barcount">0</b></span><span>Відкрити кошик</span></button>
+<dialog class="cart" aria-labelledby="cart-title">
+<div class="cart__head"><h2 id="cart-title">Кошик</h2><button type="button" class="cart__x" aria-label="Закрити кошик"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<div class="cart__ship" hidden><p></p><div class="cart__track"><i></i></div></div>
+<ul class="cart__list"></ul>
+<div class="cart__empty"><p>Тут поки порожньо.</p><button type="button" class="cart__go">Обрати снеки</button></div>
+<div class="cart__foot"><p class="cart__min" hidden></p><div class="cart__off" hidden><span>Знижка за набір</span><span><s></s> <b></b></span></div><div class="cart__sum"><span>Разом</span><b></b></div><div class="cb cart__cb"><span class="cb__ico" aria-hidden="true">₴</span><p></p><button type="button" class="cb__more" data-info="cashback">Умови</button></div><a class="cart__pay" href="checkout.html">Оформити замовлення</a></div>
+</dialog>
+<dialog class="zoom" aria-label="Фото товару на весь екран"><button type="button" class="zoom__x" aria-label="Закрити фото">✕</button><div class="zoom__area"><img alt=""></div><p class="zoom__hint">Торкніться фото, щоб наблизити</p></dialog>
+<script>window.LATIAO_NEXT = ['js/cart.js', 'js/product-page.js'];</script>
+<script type="module" src="js/catalog-data.js"></script>
 </body>
 </html>

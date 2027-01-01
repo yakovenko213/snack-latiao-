@@ -1,10 +1,14 @@
 'use strict';
 
+const { clientKeyFromPhone } = require('./cashback');
+
 const DEFAULT_PROMOS = Object.freeze({
   LATIAO10: { type: 'percent', value: 10 },
   LATIAO15: { type: 'percent', value: 15 },
   GOSTRO50: { type: 'fixed', value: 5000 }
 });
+
+const PROMO_CODE_PATTERN = /^[A-Z0-9]{3,20}$/;
 
 function toCents(value) {
   const number = Number(value);
@@ -57,14 +61,45 @@ function productLine(productId, requested, product) {
   };
 }
 
-function discountFor(code, subtotal, promos) {
-  if (!code) return 0;
-  const promo = (promos || DEFAULT_PROMOS)[String(code).toUpperCase()];
-  if (!promo) throw new Error('INVALID_PROMO');
-  const discount = promo.type === 'percent'
+// Промокод-запис із Firestore (promoCodes/{CODE}): type percent|fixed|free_shipping,
+// value у % (percent) або грн (fixed), maxDiscountAmount/minOrderTotal у грн.
+// free_shipping нічого не віднімає від суми — доставки як окремої вартості в
+// розрахунку замовлення немає (просто "Безкоштовна доставка від 1100 грн" текстом
+// на сайті), тому код лише ставить прапорець order.freeShipping для менеджера.
+function discountFor(promo, subtotal) {
+  if (!promo || promo.type === 'free_shipping') return 0;
+  const raw = promo.type === 'percent'
     ? Math.round(subtotal * Number(promo.value) / 100)
-    : Number(promo.value);
-  return Math.max(0, Math.min(subtotal, Math.round(discount)));
+    : Math.round(Number(promo.value) * 100);
+  const cap = promo.maxDiscountAmount != null && promo.maxDiscountAmount !== ''
+    ? Math.round(Number(promo.maxDiscountAmount) * 100)
+    : null;
+  const capped = cap != null ? Math.min(raw, cap) : raw;
+  return Math.max(0, Math.min(subtotal, capped));
+}
+
+async function resolvePromo(db, rawCode) {
+  const code = String(rawCode || '').trim().toUpperCase();
+  if (!code) return null;
+  if (!PROMO_CODE_PATTERN.test(code)) throw new Error('INVALID_PROMO');
+  const snapshot = await db.collection('promoCodes').doc(code).get();
+  if (!snapshot.exists || snapshot.data().active === false) throw new Error('INVALID_PROMO');
+  return { code, ...snapshot.data() };
+}
+
+function checkPromoApplicable(promo, subtotal) {
+  if (promo.minOrderTotal != null && promo.minOrderTotal !== '' && subtotal < Math.round(Number(promo.minOrderTotal) * 100)) {
+    throw new Error('PROMO_MIN_ORDER');
+  }
+}
+
+function checkPromoUsage(promo, usedCount, customerUsedCount) {
+  if (promo.maxUses != null && promo.maxUses !== '' && Number(usedCount || 0) >= Number(promo.maxUses)) {
+    throw new Error('PROMO_LIMIT_REACHED');
+  }
+  if (promo.usesPerCustomer != null && promo.usesPerCustomer !== '' && Number(customerUsedCount || 0) >= Number(promo.usesPerCustomer)) {
+    throw new Error('PROMO_LIMIT_REACHED');
+  }
 }
 
 function allocateBasket(lines, discount) {
@@ -86,7 +121,7 @@ function allocateBasket(lines, discount) {
   });
 }
 
-async function calculateOrder(db, rawItems, promoCode) {
+async function calculateOrder(db, rawItems, promoCode, phone) {
   const items = validateCartItems(rawItems);
   const refs = items.map((item) => db.collection('products').doc(item.productId));
   const snapshots = await db.getAll(...refs);
@@ -95,20 +130,37 @@ async function calculateOrder(db, rawItems, promoCode) {
     return productLine(snapshot.id, items[index], snapshot.data());
   });
   const subtotal = lines.reduce((sum, line) => sum + line.total, 0);
-  const configSnapshot = await db.collection('config').doc('payment').get();
-  const promos = configSnapshot.exists && configSnapshot.data().promoCodes || DEFAULT_PROMOS;
-  const discount = discountFor(promoCode, subtotal, promos);
+
+  let promo = null;
+  if (promoCode) {
+    promo = await resolvePromo(db, promoCode);
+    checkPromoApplicable(promo, subtotal);
+    const phoneKey = clientKeyFromPhone(phone);
+    const usageSnapshot = phoneKey ? await db.collection('promoUsage').doc(promo.code + '_' + phoneKey).get() : null;
+    checkPromoUsage(promo, promo.usedCount, usageSnapshot && usageSnapshot.exists ? usageSnapshot.data().count : 0);
+  }
+  const discount = promo ? discountFor(promo, subtotal) : 0;
   const total = subtotal - discount;
   if (total < 10000) throw new Error('ORDER_MINIMUM');
-  return { lines, subtotal, discount, total, basketOrder: allocateBasket(lines, discount) };
+  return {
+    lines,
+    subtotal,
+    discount,
+    total,
+    basketOrder: allocateBasket(lines, discount),
+    promo: promo ? { code: promo.code, type: promo.type, freeShipping: promo.type === 'free_shipping' } : null
+  };
 }
 
 module.exports = {
   DEFAULT_PROMOS,
   allocateBasket,
   calculateOrder,
+  checkPromoApplicable,
+  checkPromoUsage,
   discountFor,
   productLine,
+  resolvePromo,
   toCents,
   validateCartItems
 };

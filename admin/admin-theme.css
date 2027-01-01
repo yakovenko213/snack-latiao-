@@ -155,8 +155,8 @@ h1 { margin: 0; font-size: 16px; font-weight: 600; text-transform: uppercase; co
 .attention { color: var(--admin-color-error) }
 .with-thumb { display: flex; align-items: center; gap: 12px }
 .thumb { width: 44px; height: 44px; flex: none; object-fit: cover; border-radius: var(--admin-radius-md); background: var(--admin-color-button) }
-.product-check, .order-check { display: none; flex: none }
-.selecting .product-check, .selecting .order-check { display: block }
+.product-check, .order-check, .cart-check { display: none; flex: none }
+.selecting .product-check, .selecting .order-check, .selecting .cart-check { display: block }
 .row-open { width: 44px; height: 44px; border: 0; border-radius: var(--admin-radius-md); background: transparent; color: var(--admin-color-primary); font-size: 22px }
 
 /* ===== Мітки ===== */
