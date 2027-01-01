@@ -267,6 +267,10 @@ async function createOrder(request, response, uid) {
       }
       transaction.create(db.collection('checkoutOrders').doc(id), order);
       transaction.create(db.collection('orders').doc(id), mirrorOrder);
+      transaction.create(db.collection('orders').doc(id).collection('history').doc(), {
+        summary: `Замовлення створено (${mirrorOrder.status})`,
+        by: 'система (чекаут)', source: 'system', at: FieldValue.serverTimestamp()
+      });
     });
   } catch (error) {
     // Паралельний повторний запит із тим самим ключем ідемпотентності вже
@@ -508,6 +512,13 @@ async function syncOrderTracking(db, config, orderId, actor) {
       reservationState: stock.stage,
       stockWarning: stock.negativeStock.length ? stock.negativeStock.map((n) => `${n.name}: залишок ${n.resultingStock}`) : [],
       updatedAt: FieldValue.serverTimestamp()
+    });
+    const isAdminActor = typeof actor === 'string' && actor.startsWith('admin:');
+    transaction.create(orderRef.collection('history').doc(), {
+      summary: `Статус: «Відправлене» → «Виконане» (авто за трекінгом Нової Пошти)`,
+      by: isAdminActor ? actor.slice('admin:'.length) : 'система (Нова Пошта)',
+      source: isAdminActor ? 'admin' : 'system',
+      at: FieldValue.serverTimestamp()
     });
   });
   try {

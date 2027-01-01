@@ -313,6 +313,10 @@ async function syncPaymentStatus({ db, mono, paymentRef, rawWebhook }) {
         payId: current.monoInvoiceId,
         updatedAt: FieldValue.serverTimestamp()
       }, { merge: true });
+      transaction.create(db.collection('orders').doc(current.orderId).collection('history').doc(), {
+        summary: `Статус: «${order.status || '—'}» → «${mirrorStatus}» (оплата Monobank)`,
+        by: 'система (Monobank)', source: 'system', at: FieldValue.serverTimestamp()
+      });
       updates.credited = true;
       updates.paidAt = Timestamp.fromDate(incomingModified);
     }
@@ -343,6 +347,10 @@ async function syncPaymentStatus({ db, mono, paymentRef, rawWebhook }) {
           payId: current.monoInvoiceId,
           updatedAt: FieldValue.serverTimestamp()
         }, { merge: true });
+        transaction.create(db.collection('orders').doc(current.orderId).collection('history').doc(), {
+          summary: `Статус: → «${mirrorStatus}» (скасування оплати Monobank)`,
+          by: 'система (Monobank)', source: 'system', at: FieldValue.serverTimestamp()
+        });
       }
       updates.credited = false;
     }

@@ -420,6 +420,14 @@
       <div id="stockLogContent" style="overflow:auto;max-height:70vh"></div>
     </div>
   </div>
+  <div class="modal" id="orderHistoryModal" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="orderHistoryTitle">Історія змін замовлення</h2><button class="close" type="button" id="closeOrderHistory">×</button>
+      </div>
+      <div id="orderHistoryContent" style="overflow:auto;max-height:70vh"></div>
+    </div>
+  </div>
   <div class="modal" id="stockReviewModal" hidden>
     <div class="modal-card">
       <div class="modal-head"><h3>Звірка складу</h3>
@@ -1056,6 +1064,11 @@
           status: nextStatus, reservationState: nextStage, updatedAt: serverTimestamp(),
           stockWarning: negativeStock.length ? negativeStock.map(n => `${n.name}: залишок ${n.resultingStock}`) : []
         });
+        if (order.status !== nextStatus) {
+          transaction.set(doc(collection(db, 'orders', orderId, 'history')), {
+            summary: `Статус: «${order.status || '—'}» → «${nextStatus}»`, by: who, source: 'admin', at: serverTimestamp()
+          });
+        }
         result = { stage: nextStage, negativeStock };
       });
       return result;
@@ -1093,6 +1106,9 @@
           });
         });
         transaction.update(orderRef, { reservationState: 'returned', updatedAt: serverTimestamp(), stockWarning: [] });
+        transaction.set(doc(collection(db, 'orders', orderId, 'history')), {
+          summary: 'Фізичний залишок повернено на склад (статус не змінено)', by: who, source: 'admin', at: serverTimestamp()
+        });
         result = { stage: 'returned' };
       });
       return result;
@@ -1179,9 +1195,11 @@
       const value = input.value.trim();
       button.disabled = true;
       const order = ordersCache.find(o => o.docId === orderId);
+      const previousValue = order ? String(order.tracking_number || order.ttn || '') : '';
       try {
         await updateDoc(doc(db, 'orders', orderId), { tracking_number: value, updatedAt: serverTimestamp() });
         if (order) { order.tracking_number = value; order.ttn = value; }
+        if (previousValue !== value) logOrderEvent(orderId, `ТТН: «${previousValue || '—'}» → «${value || '—'}»`);
         const block = details.querySelector('.shipment-block');
         if (block && order) block.outerHTML = shipmentBlock(order);
       } catch (error) {
@@ -1200,9 +1218,11 @@
       const value = textarea.value.trim();
       button.disabled = true;
       try {
-        await updateDoc(doc(db, 'orders', orderId), { managerNote: value, updatedAt: serverTimestamp() });
         const order = ordersCache.find(o => o.docId === orderId);
+        const changed = order ? String(order.managerNote || '') !== value : true;
+        await updateDoc(doc(db, 'orders', orderId), { managerNote: value, updatedAt: serverTimestamp() });
         if (order) order.managerNote = value;
+        if (changed) logOrderEvent(orderId, 'Коментар менеджера оновлено');
         if (message) { message.className = 'message ok'; message.textContent = 'Коментар збережено'; }
       } catch (error) {
         if (message) { message.className = 'message err'; message.textContent = `Не вдалося зберегти коментар: ${error.message}`; }
@@ -1270,7 +1290,7 @@
             ${arrow(`data-order-toggle="${esc(o.docId)}"`, 'Відкрити замовлення')}
           </div>
           <div class="drawer-wrap order-details" data-order-details="${esc(o.docId)}" hidden><div class="backdrop" data-drawer-close></div><div class="drawer">
-            <div class="drawer-head"><button type="button" data-drawer-close aria-label="Закрити">×</button><h2>Замовлення: ${esc(orderNumber)}</h2></div>
+            <div class="drawer-head"><button type="button" data-drawer-close aria-label="Закрити">×</button><h2>Замовлення: ${esc(orderNumber)}</h2><button type="button" style="margin-left:auto" data-order-history="${esc(o.docId)}" title="Історія змін" aria-label="Історія змін замовлення">🕘</button></div>
             ${o.needsAttention ? `<div class="error">${esc(o.needsAttentionReason || 'Потребує уваги')}</div>` : ''}
             ${Array.isArray(o.stockWarning) && o.stockWarning.length ? `<div class="error">Залишок пішов у мінус: ${o.stockWarning.map(w => esc(w)).join(', ')}</div>` : ''}
             <div class="order-block"><h4>Статус</h4><div class="chips">${statuses.map(s => `<button type="button" data-set-status="${esc(s)}" class="${statusClass(s)}${o.status === s ? ' active' : ''}">${esc(s)}</button>`).join('')}</div>
@@ -1546,6 +1566,7 @@
         try {
                     await updateDoc(doc(db, 'orders', order.docId), { simplifiedOrder: nextValue });
           order.simplifiedOrder = nextValue;
+          logOrderEvent(order.docId, `Спрощене замовлення: ${nextValue ? 'увімкнено' : 'вимкнено'}`);
         } catch (error) {
           simplifiedCheckbox.checked = previousValue;
           alert(`Не вдалося зберегти відмітку «Спрощене замовлення»: ${error.message}`);
@@ -1793,6 +1814,46 @@
     });
     document.querySelector('#closeStockLog').addEventListener('click', () => stockLogModal.hidden = true);
     stockLogModal.addEventListener('click', e => { if (e.target === stockLogModal) stockLogModal.hidden = true });
+    // ===== Історія змін замовлення: хто (адмін чи система) і коли змінив
+    // статус/ТТН/коментар тощо — читання з orders/{id}/history, пишуть самі
+    // місця зміни замовлення (нижче й у Functions через Admin SDK). =====
+    async function logOrderEvent(orderId, summary, by) {
+      try {
+        await addDoc(collection(db, 'orders', orderId, 'history'), {
+          summary, by: by || auth.currentUser?.email || 'адмін', source: 'admin', at: serverTimestamp()
+        });
+      } catch (error) { console.warn('Історія замовлення:', error.message); }
+    }
+    const orderHistoryModal = document.querySelector('#orderHistoryModal');
+    const orderHistoryContent = document.querySelector('#orderHistoryContent');
+    let orderHistoryCache = [];
+    function renderOrderHistory() {
+      const { slice, page, totalPages } = paginate(orderHistoryCache, 'orderHistory');
+      orderHistoryContent.innerHTML = orderHistoryCache.length
+        ? `<table class="log-table"><thead><tr><th>Коли</th><th>Подія</th><th>Хто</th></tr></thead><tbody>${slice.map(entry => `<tr><td>${esc(date(entry.at))}</td><td>${esc(entry.summary || '—')}</td><td>${esc(entry.by || '—')}${entry.source === 'system' ? ' <span class="badge blue">система</span>' : ''}</td></tr>`).join('')}</tbody></table>${pagerBar('orderHistory', page, totalPages)}`
+        : '<div class="empty">Історія змін поки порожня</div>';
+    }
+    PAGE_RERENDER.orderHistory = renderOrderHistory;
+    async function openOrderHistory(orderId, orderNumber) {
+      document.querySelector('#orderHistoryTitle').textContent = `Історія змін: ${orderNumber}`;
+      orderHistoryContent.innerHTML = '<div class="muted">Завантаження…</div>';
+      orderHistoryModal.hidden = false;
+      pagerPos.orderHistory = 1;
+      try {
+        const snapshot = await getDocs(query(collection(db, 'orders', orderId, 'history'), orderBy('at', 'desc')));
+        orderHistoryCache = snapshot.docs.map(d => d.data());
+        renderOrderHistory();
+      } catch (error) {
+        orderHistoryContent.innerHTML = `<div class="error">Не вдалося завантажити історію: ${esc(error.message)}</div>`;
+      }
+    }
+    document.querySelector('#closeOrderHistory').addEventListener('click', () => orderHistoryModal.hidden = true);
+    orderHistoryModal.addEventListener('click', e => { if (e.target === orderHistoryModal) orderHistoryModal.hidden = true });
+    ordersRoot.addEventListener('click', e => {
+      const historyButton = e.target.closest('[data-order-history]'); if (!historyButton) return;
+      const order = ordersCache.find(o => o.docId === historyButton.dataset.orderHistory);
+      openOrderHistory(historyButton.dataset.orderHistory, order ? (order.orderNumber || order.id || order.docId) : historyButton.dataset.orderHistory);
+    });
     // ===== Звірка складу: замовлення, де зміна статусу торкнулась би фізичного
     // залишку, чекають тут підтвердження, а не змінюють склад заднім числом самі. =====
     const stockReviewModal = document.querySelector('#stockReviewModal');
@@ -2816,6 +2877,7 @@
           await updateDoc(doc(db, 'orders', ctx.orderId), { cashbackRedeemed: increment(amount) });
           const order = ordersCache.find(o => o.docId === ctx.orderId);
           if (order) order.cashbackRedeemed = (Number(order.cashbackRedeemed) || 0) + amount;
+          logOrderEvent(ctx.orderId, `Списано бонусів: ${amount}`, who);
         }
         closeCashbackAmount();
         if (ctx.mode === 'order_redeem') {

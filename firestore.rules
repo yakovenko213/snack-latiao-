@@ -30,6 +30,13 @@ service cloud.firestore {
       allow read, write: if admin();
     }
 
+    // Історія змін замовлення (статус, ТТН, коментар тощо) — пише або
+    // адмін-панель напряму, або Admin SDK у Functions (обходить ці правила);
+    // читає лише адмінка, у картці замовлення.
+    match /orders/{orderId}/history/{entryId} {
+      allow read, write: if admin();
+    }
+
     // Резерв/списання залишків по статусу замовлення — пише лише адмін-панель
     // (пряма Firestore-транзакція), без жодного серверного ендпоінта чи KeyCRM.
     match /stockReservations/{reservationId} {
