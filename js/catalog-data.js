@@ -4,7 +4,7 @@
 // <script type="module">; список скриптів, які треба завантажити після даних,
 // кожна сторінка задає через window.LATIAO_NEXT перед цим тегом.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getFirestore, collection, getDocs } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, collection, getDocs, doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyCJ71TSX4VcvB_-mSy7V7Cp8H83YvsNdlQ',
@@ -35,10 +35,14 @@ function showFatalError(message) {
 }
 
 async function buildCatalog() {
-  const [productsSnap, categoriesSnap] = await Promise.all([
+  const [productsSnap, categoriesSnap, cashbackSnap] = await Promise.all([
     getDocs(collection(db, 'products')),
-    getDocs(collection(db, 'categories'))
+    getDocs(collection(db, 'categories')),
+    getDoc(doc(db, 'cashbackSettings', 'global')).catch(() => null)
   ]);
+  const cashbackVisible = cashbackSnap && cashbackSnap.exists() ? cashbackSnap.data().visibleOnSite !== false : true;
+  document.body.classList.toggle('no-cashback', !cashbackVisible);
+  window.CASHBACK_VISIBLE = cashbackVisible;
   const categoryNames = new Map();
   categoriesSnap.forEach(doc => categoryNames.set(doc.id, doc.data().name || ''));
 

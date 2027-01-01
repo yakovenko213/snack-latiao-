@@ -70,6 +70,14 @@ service cloud.firestore {
       allow read, write: if admin();
     }
 
+    // Прапорець "показувати кешбек на сайті" читає публічний сайт без
+    // авторизації, щоб вмикати/вимикати елементи кешбеку в інтерфейсі.
+    // Баланси й історія клієнтів (cashbackClients/cashbackLots/cashbackLedger
+    // вище) лишаються доступні лише адміну.
+    match /cashbackSettings/global {
+      allow read: if true;
+    }
+
     match /cashbackSettings/{document=**} {
       allow read, write: if admin();
     }

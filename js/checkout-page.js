@@ -1,7 +1,14 @@
 // Скрипт сторінки оформлення замовлення. Підключається після catalog-data.js і cart.js.
 
 const form = $('#order');
-mountWallet($('#wco'), form.elements.phone);
+if (window.CASHBACK_VISIBLE !== false) {
+  mountWallet($('#wco'), form.elements.phone);
+} else {
+  // кешбек вимкнено в адмін-панелі: нумеруємо розділи форми без пропуску
+  document.querySelectorAll('#order > fieldset:not(.cashback-field) > legend').forEach((legend, i) => {
+    legend.textContent = legend.textContent.replace(/^\d+\./, (i + 1) + '.');
+  });
+}
 
 function renderOrder(items, sum) {
   $('.co__sum ul').replaceChildren(...items.map(i => {

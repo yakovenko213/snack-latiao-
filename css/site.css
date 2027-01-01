@@ -2,6 +2,7 @@
 .tab{min-height:44px;padding:0 20px;border-radius:999px;cursor:pointer;font:500 15px Onest,sans-serif;border:1px solid #111;background:#fff;color:#111}
 .tab[aria-pressed="true"]{background:#111;color:#fff}
 article[hidden]{display:none!important}
+body.no-cashback .cb,body.no-cashback #cashback,body.no-cashback .ty__cb,body.no-cashback .cashback-field,body.no-cashback [data-info="cashback"],body.no-cashback [data-info="balance"]{display:none!important}
 @media (max-width:600px){.hero{padding:28px 20px!important}.set{padding:32px 24px!important}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
