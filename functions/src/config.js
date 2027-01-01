@@ -5,6 +5,8 @@ const { defineBoolean, defineInt, defineSecret, defineString } = require('fireba
 const monoToken = defineSecret('MONO_TOKEN');
 const monoWebhookSecret = defineSecret('MONO_WEBHOOK_SECRET');
 const novaPoshtaApiKey = defineSecret('NOVA_POSHTA_API_KEY');
+const telegramBotToken = defineSecret('TELEGRAM_BOT_TOKEN');
+const telegramChatId = defineSecret('TELEGRAM_CHAT_ID');
 const appUrl = defineString('APP_URL', { default: 'https://snack-latiao.web.app' });
 const invoiceValidity = defineInt('MONO_INVOICE_VALIDITY', { default: 3600 });
 const withAppUrl = defineBoolean('MONO_WITH_APP_URL', { default: false });
@@ -26,5 +28,7 @@ module.exports = {
   monoToken,
   monoWebhookSecret,
   novaPoshtaApiKey,
+  telegramBotToken,
+  telegramChatId,
   values
 };

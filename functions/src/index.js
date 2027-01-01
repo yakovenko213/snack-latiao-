@@ -6,13 +6,15 @@ const { getAuth } = require('firebase-admin/auth');
 const { FieldValue, Timestamp, getFirestore } = require('firebase-admin/firestore');
 const { logger } = require('firebase-functions');
 const { onRequest } = require('firebase-functions/v2/https');
+const { onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
-const { monoToken, monoWebhookSecret, novaPoshtaApiKey, values } = require('./config');
+const { monoToken, monoWebhookSecret, novaPoshtaApiKey, telegramBotToken, telegramChatId, values } = require('./config');
 const { MonoClient, MonoError } = require('./mono');
 const { NovaPoshtaError, searchCities, searchWarehouses, trackDocument } = require('./novaposhta');
 const { calculateOrder, checkPromoUsage } = require('./pricing');
 const { createPayment, safePayment, syncPaymentStatus } = require('./payments');
 const { applyStockForStatus } = require('./stock');
+const { formatOrderMessage, sendTelegramMessage } = require('./telegram');
 const {
   DEFAULT_SETTINGS: CASHBACK_DEFAULT_SETTINGS,
   NEGATIVE_STATUS_PATTERN: CASHBACK_NEGATIVE_STATUS_PATTERN,
@@ -720,6 +722,34 @@ exports.syncNovaPoshtaTracking = onSchedule({
     } catch (error) {
       logger.error('Scheduled Nova Poshta tracking sync failed', { orderId: doc.id, message: error.message });
     }
+  }
+});
+
+// Сповіщення в Telegram про кожне нове замовлення — спрацьовує на будь-яке
+// створення документа в orders, незалежно від того, звідки воно з'явилося
+// (чекаут, вебхук Monobank чи вручну з адмін-панелі). Якщо токен/чат не
+// налаштовані в секретах, просто нічого не надсилає; помилка Telegram API
+// лише логується й не позначає тригер як невдалий (щоб не спамити ретраями).
+exports.notifyNewOrder = onDocumentCreated({
+  document: 'orders/{orderId}',
+  region: 'europe-west1',
+  secrets: [telegramBotToken, telegramChatId]
+}, async (event) => {
+  const order = event.data && event.data.data();
+  if (!order) return;
+  const token = telegramBotToken.value();
+  const chatId = telegramChatId.value();
+  if (!token || !chatId) {
+    logger.warn('Telegram-сповіщення пропущено: TELEGRAM_BOT_TOKEN або TELEGRAM_CHAT_ID не налаштовано');
+    return;
+  }
+  try {
+    await sendTelegramMessage(token, chatId, formatOrderMessage(order));
+  } catch (error) {
+    logger.error('Не вдалося надіслати Telegram-сповіщення про замовлення', {
+      orderId: event.params.orderId,
+      message: error.message
+    });
   }
 });
 
