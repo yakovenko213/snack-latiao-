@@ -1855,6 +1855,7 @@
     async function adjustStock(productId, nextValue, reason) {
       const productRef = doc(db, 'products', productId);
       const who = auth.currentUser?.email || 'admin';
+      let changed = false;
       await runTransaction(db, async transaction => {
         const snap = await transaction.get(productRef);
         if (!snap.exists()) throw new Error('Товар не знайдено');
@@ -1862,6 +1863,7 @@
         const current = Number(data[field] || 0);
         const delta = nextValue - current;
         if (!delta) return;
+        changed = true;
         transaction.update(productRef, { [field]: nextValue });
         transaction.set(doc(collection(db, 'stockMovements')), {
           orderId: '', orderNumber: '', productId, sku: data.article || data.sku || '',
@@ -1869,6 +1871,7 @@
           action: 'Ручне коригування', reason, by: who, at: serverTimestamp()
         });
       });
+      return changed;
     }
     function syncStockEditLock() {
       const unlocked = stockEditReason.value.trim().length > 0;
@@ -1905,7 +1908,13 @@
       if (nextValue < reserved && !confirm(`Новий залишок (${nextValue}) менший за резерв (${reserved}) — доступно піде в мінус. Зберегти все одно?`)) return;
       stockEditSave.disabled = true; stockEditSave.textContent = 'Збереження…';
       try {
-        await adjustStock(stockEditProductId, nextValue, reason);
+        const changed = await adjustStock(stockEditProductId, nextValue, reason);
+        if (!changed) {
+          stockEditMessage.className = 'message err';
+          stockEditMessage.textContent = `Залишок уже дорівнює ${nextValue} — нічого не збережено. Введіть інше число.`;
+          stockEditSave.disabled = false; stockEditSave.textContent = 'Зберегти';
+          return;
+        }
         stockEditModal.hidden = true;
         loadStock();
       } catch (error) {
